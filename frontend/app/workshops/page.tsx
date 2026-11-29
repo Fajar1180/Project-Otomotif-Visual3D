@@ -29,7 +29,7 @@ export default function WorkshopsPage() {
       <div>
         <h1 className="text-3xl font-bold mb-2">Workshop Finder</h1>
         <p className="text-[var(--muted-foreground)]">
-          Temukan bengkel dan bengkel resmi terdekat untuk kendaraan Anda
+          Temukan bengkel dan bengkel resmi untuk kendaraan Anda
         </p>
       </div>
 
