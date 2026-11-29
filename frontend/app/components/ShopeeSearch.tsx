@@ -51,7 +51,19 @@ export const useShopeeSearch = (onResults?: (products: ShopeeProduct[]) => void)
       }
 
       if (!res.ok) {
-        throw new Error("Gagal mengambil data Shopee")
+        // ponytail: tampilkan detail backend (mis. 422 validasi) sebagai pesan UI; upgrade: retry/backoff
+        let msg = `Gagal mengambil data Shopee (HTTP ${res.status})`
+        try {
+          const j = await res.json()
+          if (j?.detail) {
+            msg = Array.isArray(j.detail)
+              ? j.detail.map((d: any) => d.msg || JSON.stringify(d)).join(', ')
+              : String(j.detail)
+          }
+        } catch {
+          /* bukan JSON — pakai pesan default */
+        }
+        throw new Error(msg)
       }
 
       const data = await res.json()

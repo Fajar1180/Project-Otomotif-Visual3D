@@ -49,7 +49,7 @@ export default function Dashboard() {
           <div className="w-12 h-12 bg-purple-100 rounded-lg mb-4" />
           <h3 className="font-bold mb-2">Workshop Finder</h3>
           <p className="text-sm text-[var(--muted-foreground)] mb-4">
-            Find nearby workshops and repair services
+            Find trusted workshops and repair services
           </p>
           <a
                       href="/workshops"
