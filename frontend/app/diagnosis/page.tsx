@@ -71,9 +71,8 @@ export default function DiagnosisPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label htmlFor="dx-symptom" className="block font-medium mb-2">Describe Your Symptoms</label>
+          <label className="block font-medium mb-2">Describe Your Symptoms</label>
           <textarea
-            id="dx-symptom"
             value={symptomText}
             onChange={(e) => setSymptomsText(e.target.value)}
             placeholder="e.g., Engine is making knocking sound when accelerating..."
@@ -87,9 +86,8 @@ export default function DiagnosisPage() {
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label htmlFor="dx-make" className="block font-medium mb-2">Make</label>
+            <label className="block font-medium mb-2">Make</label>
             <input
-              id="dx-make"
               type="text"
               value={make}
               onChange={(e) => setMake(e.target.value)}
@@ -98,9 +96,8 @@ export default function DiagnosisPage() {
             />
           </div>
           <div>
-            <label htmlFor="dx-model" className="block font-medium mb-2">Model</label>
+            <label className="block font-medium mb-2">Model</label>
             <input
-              id="dx-model"
               type="text"
               value={model}
               onChange={(e) => setModel(e.target.value)}
@@ -109,9 +106,8 @@ export default function DiagnosisPage() {
             />
           </div>
           <div>
-            <label htmlFor="dx-year" className="block font-medium mb-2">Year</label>
+            <label className="block font-medium mb-2">Year</label>
             <input
-              id="dx-year"
               type="number"
               value={year}
               onChange={(e) => setYear(e.target.value)}
@@ -128,11 +124,6 @@ export default function DiagnosisPage() {
         >
           {loading ? 'Analyzing...' : 'Get Diagnosis'}
         </button>
-        {!loading && !symptomText.trim() && (
-          <p className="text-xs text-[var(--muted-foreground)] text-center">
-            Isi deskripsi gejala dulu untuk memulai diagnosis.
-          </p>
-        )}
       </form>
 
       {result && (
