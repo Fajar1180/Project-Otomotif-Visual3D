@@ -40,7 +40,15 @@ export default function WorkshopsPage() {
       )}
 
       {loading ? (
-        <p className="text-[var(--muted-foreground)]">Memuat daftar bengkel...</p>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="border border-[var(--border)] rounded-lg p-4 bg-white animate-pulse space-y-3">
+              <div className="h-4 w-2/3 rounded bg-[var(--muted)]" />
+              <div className="h-3 w-full rounded bg-[var(--muted)]" />
+              <div className="h-3 w-1/2 rounded bg-[var(--muted)]" />
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {workshops.length === 0 ? (

@@ -1,17 +1,27 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/app/store/auth';
 import { useRouter } from 'next/navigation';
 
 export default function Navbar() {
   const { user, logout, isAuthenticated } = useAuthStore();
   const router = useRouter();
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
     router.push('/login');
   };
+
+  const navLinks = [
+    { href: '/', label: 'Dashboard' },
+    { href: '/diagnosis', label: 'Diagnosis' },
+    { href: '/configurator', label: '3D Config' },
+  ];
 
   return (
     <nav className="bg-[var(--card)] border-b border-[var(--border)] sticky top-0 z-50">
@@ -45,23 +55,54 @@ export default function Navbar() {
           <span className="font-bold text-lg">Otomotif AI</span>
         </Link>
 
-        <div className="flex gap-8">
-          <Link href="/" className="text-sm font-medium hover:text-[var(--accent)]">
-            Dashboard
-          </Link>
-          <Link
-            href="/diagnosis"
-            className="text-sm font-medium hover:text-[var(--accent)]"
-          >
-            Diagnosis
-          </Link>
-          <Link
-            href="/configurator"
-            className="text-sm font-medium hover:text-[var(--accent)]"
-          >
-            3D Config
-          </Link>
+        {/* Desktop nav */}
+        <div className="hidden md:flex gap-8">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`text-sm font-medium transition-colors ${
+                pathname === link.href
+                  ? 'text-[var(--accent)]'
+                  : 'hover:text-[var(--accent)]'
+              }`}
+            >
+              {link.label}
+            </Link>
+          ))}
         </div>
+
+        {/* Mobile hamburger button */}
+        <button
+          className="md:hidden p-2 rounded-lg hover:bg-[var(--accent)]/10"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={mobileMenuOpen}
+        >
+          <svg
+            className="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            {mobileMenuOpen ? (
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            ) : (
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            )}
+          </svg>
+        </button>
 
         <div className="flex items-center gap-3">
           {isAuthenticated ? (
@@ -71,7 +112,7 @@ export default function Navbar() {
               </span>
               <button
                 onClick={handleLogout}
-                className="text-sm font-medium text-red-500 hover:underline"
+                className="text-sm font-medium text-red-600 hover:underline"
               >
                 Keluar
               </button>
@@ -94,6 +135,28 @@ export default function Navbar() {
           )}
         </div>
       </div>
+
+      {/* Mobile menu */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-[var(--border)] py-4">
+          <div className="flex flex-col gap-4">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`text-sm font-medium px-2 py-2 rounded ${
+                  pathname === link.href
+                    ? 'bg-[var(--accent)]/10 text-[var(--accent)]'
+                    : 'hover:bg-[var(--accent)]/10'
+                }`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

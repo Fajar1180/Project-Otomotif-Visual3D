@@ -11,33 +11,51 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const { register, isLoading, error, clearError } = useAuthStore()
+
+  const validateField = (name: string, value: string): string | null => {
+    const trimmed = value.trim()
+    if (name === "fullName") {
+      if (!trimmed) return "Nama wajib diisi"
+      if (trimmed.length > MAX_NAME_LENGTH) return `Nama terlalu panjang (maksimal ${MAX_NAME_LENGTH} karakter)`
+    }
+    if (name === "email") {
+      if (!trimmed) return "Email wajib diisi"
+      if (trimmed.length > MAX_EMAIL_LENGTH) return `Email terlalu panjang (maksimal ${MAX_EMAIL_LENGTH} karakter)`
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return "Format email tidak valid"
+    }
+    if (name === "password") {
+      if (!trimmed) return "Kata sandi wajib diisi"
+      if (trimmed.length < 8) return "Kata sandi minimal 8 karakter"
+    }
+    return null
+  }
+
+  const handleBlur = (name: string, value: string) => {
+    const err = validateField(name, value)
+    setFieldErrors((prev) => ({ ...prev, [name]: err || "" }))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     clearError()
 
-    const trimmedName = fullName.trim()
-    const trimmedEmail = email.trim()
+    const nameErr = validateField("fullName", fullName)
+    const emailErr = validateField("email", email)
+    const passwordErr = validateField("password", password)
 
-    if (!trimmedName) {
-      return
-    }
-    if (trimmedName.length > MAX_NAME_LENGTH) {
-      alert(`Nama terlalu panjang (maksimal ${MAX_NAME_LENGTH} karakter)`)
-      return
-    }
-
-    if (!trimmedEmail) {
-      return
-    }
-    if (trimmedEmail.length > MAX_EMAIL_LENGTH) {
-      alert(`Email terlalu panjang (maksimal ${MAX_EMAIL_LENGTH} karakter)`)
+    if (nameErr || emailErr || passwordErr) {
+      setFieldErrors({
+        fullName: nameErr || "",
+        email: emailErr || "",
+        password: passwordErr || "",
+      })
       return
     }
 
     try {
-      await register(trimmedName, trimmedEmail, password)
+      await register(fullName.trim(), email.trim(), password)
     } catch {
       // error already set in store
     }
@@ -53,32 +71,45 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Nama Lengkap</label>
+            <label htmlFor="reg-name" className="block text-sm font-medium mb-1">Nama Lengkap</label>
             <input
+              id="reg-name"
               type="text"
+              autoComplete="name"
               className="w-full rounded border p-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+              onBlur={() => handleBlur("fullName", fullName)}
             />
+            {fieldErrors.fullName && <p className="text-sm text-red-500 mt-1" role="alert">{fieldErrors.fullName}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
+            <label htmlFor="reg-email" className="block text-sm font-medium mb-1">Email</label>
             <input
+              id="reg-email"
               type="email"
+              autoComplete="email"
               className="w-full rounded border p-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => handleBlur("email", email)}
             />
+            {fieldErrors.email && <p className="text-sm text-red-500 mt-1" role="alert">{fieldErrors.email}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Kata Sandi</label>
+            <label htmlFor="reg-password" className="block text-sm font-medium mb-1">Kata Sandi</label>
             <input
+              id="reg-password"
               type="password"
+              autoComplete="new-password"
+              minLength={8}
               className="w-full rounded border p-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
+              onBlur={() => handleBlur("password", password)}
             />
+            <p className="text-xs text-[var(--muted-foreground)] mt-1">Minimal 8 karakter</p>
+            {fieldErrors.password && <p className="text-sm text-red-500 mt-1" role="alert">{fieldErrors.password}</p>}
           </div>
           {error && (
             <div className="text-sm text-red-500" role="alert">

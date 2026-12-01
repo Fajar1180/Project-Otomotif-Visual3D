@@ -7,7 +7,8 @@
   --foreground: #1f2937;
   --background: #f9fafb;
   --muted-foreground: #6b7280;
-  --accent: #10b981;
+  --accent: #059669;
+  --focus-ring: #05966930;
   --border: #e5e7eb;
   --card: #ffffff;
 }
@@ -20,6 +21,21 @@ body {
   @apply bg-[var(--background)] text-[var(--foreground)] transition-colors font-sans;
 }
 
+button,
+a {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer components {
   .container-app {
     @apply max-w-7xl mx-auto px-4;
@@ -30,7 +46,7 @@ body {
   }
 
   .btn-primary {
-    @apply bg-[var(--accent)] text-white hover:bg-green-600;
+    @apply bg-[var(--accent)] text-white hover:bg-emerald-700;
   }
 
   .btn-secondary {
