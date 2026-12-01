@@ -56,4 +56,31 @@ a {
   .card {
     @apply bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 shadow-sm;
   }
+
+  .card-hover {
+    @apply bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:border-[var(--accent)]/30;
+  }
+
+  .hero-gradient {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #064e3b 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-gradient::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 50%, rgba(5,150,105,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(59,130,246,0.1) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border), transparent);
+  }
+
+  .badge-glow {
+    box-shadow: 0 0 12px rgba(5,150,105,0.25);
+  }
 }

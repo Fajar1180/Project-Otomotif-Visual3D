@@ -64,11 +64,18 @@ export default function DiagnosisPage() {
 
   return (
     <div className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Diagnosis AI</h1>
-        <p className="text-[var(--muted-foreground)]">
-          Deskripsikan gejala kendaraan Anda dan dapatkan diagnosis bertenaga AI
-        </p>
+      <div className="rounded-xl p-6 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-100/50">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 bg-[var(--accent)]/10 rounded-lg flex items-center justify-center">
+            <svg className="w-5 h-5 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">Diagnosis AI</h1>
+            <p className="text-sm text-[var(--muted-foreground)]">Deskripsikan gejala kendaraan Anda</p>
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -147,7 +154,7 @@ export default function DiagnosisPage() {
       </form>
 
       {result && (
-        <div className="card border-[var(--accent)] border-2">
+        <div className="card-hover border-l-4 border-l-[var(--accent)]">
           <h2 className="text-xl font-bold mb-4">Hasil Diagnosis</h2>
           <div className="space-y-4">
             <div>
