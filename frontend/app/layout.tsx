@@ -4,9 +4,8 @@ import Footer from './components/Footer'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Otomotif AI — Diagnosis Kendaraan, Konfigurator 3D & Pencari Bengkel',
-  description:
-    'Platform AI untuk diagnosis kendaraan, konfigurator 3D, dan pencarian bengkel. Temukan solusi masalah mobil Anda dan rancang kendaraan impian.',
+  title: 'Otomotif AI - Vehicle Diagnosis & Configurator',
+  description: 'AI-powered vehicle diagnostic and 3D customization platform',
 }
 
 export default function RootLayout({
@@ -15,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="id">
+    <html lang="en">
       <body className="flex flex-col min-h-screen">
         <Navbar />
         <main className="flex-1 container-app py-8">{children}</main>

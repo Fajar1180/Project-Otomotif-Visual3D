@@ -4,13 +4,12 @@ import { useState } from "react";
 import { useShopeeSearch, ShopeeProduct } from "./ShopeeSearch";
 
 export const ShopeeSearchPage = () => {
-  const { query, setQuery, limit, setLimit, loading, error, search } = useShopeeSearch((items) => setResults(items));
+  const { query, setQuery, loading, error, search } = useShopeeSearch((items) => setResults(items));
   const [results, setResults] = useState<ShopeeProduct[]>([]);
 
   return (
-    <div>
-      {/* ponytail: wrapper min-h-screen/bg-gray-50 dihapus — komponen tertanam di home, bukan halaman penuh */}
-      <h2 className="text-2xl font-bold mb-6">Cari Produk Shopee</h2>
+    <div className="min-h-screen p-4 bg-gray-50">
+      <h1 className="text-2xl font-bold mb-6">Cari Produk Shopee</h1>
 
       <div className="bg-white p-6 rounded-lg shadow mb-8">
         <form
@@ -21,23 +20,22 @@ export const ShopeeSearchPage = () => {
         >
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="shopee-query" className="block text-sm font-medium mb-2">Kata kunci</label>
+              <label className="block text-sm font-medium mb-2">Kata kunci</label>
               <input
-                id="shopee-query"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Masukkan produk yang dicari..."
                 required
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
             <div>
-              <label htmlFor="shopee-limit" className="block text-sm font-medium mb-2">Batas hasil</label>
+              <label className="block text-sm font-medium mb-2">Batas hasil</label>
               <select
-                id="shopee-limit"
-                value={limit}
-                onChange={e => setLimit(Number(e.target.value))}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                value={10}
+                onChange={() => {/* limit diatur di hook */}
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -49,7 +47,7 @@ export const ShopeeSearchPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-6 bg-[var(--accent)] text-white rounded-lg font-medium hover:bg-emerald-600 transition-colors disabled:opacity-50"
+            className="w-full py-3 px-6 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             {loading ? "Sedang mencari..." : "Cari Produk"}
           </button>
