@@ -1,4 +1,4 @@
-"""Database models for Otomotif AI platform aligned with ERD schema (7 tables).
+    """Database models for Otomotif AI platform aligned with ERD schema (7 tables).
 
 Single declarative Base in this module. Import Base from here in app/database.py.
 """

@@ -24,7 +24,7 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="bg-[var(--card)] border-b border-[var(--border)] sticky top-0 z-50">
+    <nav className="nav-glass border-b border-[var(--border)] sticky top-0 z-50 shadow-[0_1px_0_rgba(0,0,0,0.03),0_8px_24px_-12px_rgba(15,23,42,0.12)]">
       <div className="container-app flex items-center justify-between h-16">
         <Link href="/" className="flex items-center gap-2">
           <svg
