@@ -4,7 +4,7 @@ import { apiRequest } from '../lib/api';
 
 import { useState, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import { Color } from 'three'
 
 export const ThreeProductCarousel = () => {
@@ -21,7 +21,12 @@ export const ThreeProductCarousel = () => {
         })
         if (!res.ok) throw new Error('Failed to fetch products')
         const data = await res.json()
-        setProducts(data.items || [])
+        setProducts(
+          (data.items || []).map((product: any, index: number) => ({
+            ...product,
+            id: product.id || product.item_id || `product-${index}`,
+          }))
+        )
       } catch (e) {
         console.error('Error fetching products:', e)
         // Fallback: create demo products
@@ -49,9 +54,8 @@ export const ThreeProductCarousel = () => {
   return (
     <div className="relative h-64 w-full">
       <div className="absolute inset-0 flex items-center justify-center">
-        <Canvas>
-          <PerspectiveCamera fov={75} position={[0, 5, 10]} far={50}>
-            <OrbitControls enableZoom={true} enablePan={false} minPolarAngle={0.5} maxPolarAngle={Math.PI - 0.5} />
+        <Canvas camera={{ fov: 75, position: [0, 5, 10], far: 50 }}>
+          <OrbitControls enableZoom={true} enablePan={false} minPolarAngle={0.5} maxPolarAngle={Math.PI - 0.5} />
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 10, 7]} intensity={1.5} />
           <pointLight position={[-5, 5, 5]} intensity={0.5} color="#ff6b6b" />
@@ -74,7 +78,6 @@ export const ThreeProductCarousel = () => {
               </mesh>
             )
           })}
-          </PerspectiveCamera>
         </Canvas>
       </div>
     </div>

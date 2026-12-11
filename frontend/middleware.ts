@@ -10,7 +10,8 @@ export function middleware(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.includes(pathname);
 
   // Jika ada token disimpan di cookie middleware, izinkan akses halaman publik tapi redirect ke / kalau sudah login
-  if (isPublic && token) {
+  // Jangan redirect '/' ke dirinya sendiri saat sudah login.
+  if (isPublic && token && pathname !== "/") {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
