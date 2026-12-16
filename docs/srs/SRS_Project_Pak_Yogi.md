@@ -9,10 +9,11 @@ Memberikan deskripsi lengkap kebutuhan fungsional dan non-fungsional untuk Platf
 
 #### 1.2 Ruang Lingkup
 Sistem mencakup:
-- Visualisasi modifikasi kendaraan 3D dengan rekomendasi suku cadang berbasis AI
+- Visualisasi modifikasi kendaraan 3D dengan rekomendasi suku cadang berbasis AI (model 3D disiapkan sendiri, bukan hasil generate AI)
 - Diagnosis AI conversational untuk masalah kendaraan via input bahasa natural
-- Integrasi dengan Shopee Affiliate untuk pembelian suku cadang
-- Integrasi pencari bengkel
+- Link pembelian suku cadang melalui pencarian keyword platform (Google atau platform gratis)
+- Integrasi pencari bengkel berbasis Opnavi Maps Platform Web Service
+- Roadmap Fase 2: platform direncanakan menjadi **aplikasi mobile** di akhir (Fase 1 tetap Web-First)
 
 #### 1.3 Definisi, Akronim, dan Singkatan
 - **AI:** Kecerdasan Buatan (Artificial Intelligence)
@@ -25,8 +26,10 @@ Sistem mencakup:
 
 #### 1.4 Referensi
 1. [PRD_Project_Pak_Yogi.md](PRD_Project_Pak_Yogi.md) - Dokumen Kebutuhan Proyek
-2. Skema database di ide-dasar.txt
-3. Spesifikasi API di ide-dasar.txt
+2. [Opnavi Maps Platform Web Service Overview](https://mapsplatform.opnavi.com/api/web-service/overview) - Referensi layanan peta dan lokasi
+3. [Meshy Free 3D Models](https://www.meshy.ai/free-3d-models) - Referensi perpustakaan model 3D gratis
+4. Skema database di ide-dasar.txt
+5. Spesifikasi API di ide-dasar.txt
 
 #### 1.5 Ikhtisar
 - Bagian 2: Deskripsi Umum
@@ -37,15 +40,15 @@ Sistem mencakup:
 
 ### 2. Deskripsi Umum
 #### 2.1 Perspektif Produk
-Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integrasi dengan layanan eksternal (Shopee API, Google Maps API).
+Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integrasi dengan layanan eksternal (Opnavi Maps Platform, platform pencarian keyword, dll).
 
 #### 2.2 Fungsi Produk
 | Fungsi | Deskripsi |
 |----------|-------------|
-| Visualisasi 3D | Rendering model 3D real-time dan modifikasi |
+| Visualisasi 3D | Rendering model 3D real-time dan modifikasi (model disiapkan sendiri) |
 | Diagnosis AI | Pemrosesan bahasa natural untuk analisis masalah |
-| Rekomendasi Suku Cadang | Saran suku cadang cerdas dengan link affiliate |
-| Pencari Bengkel | Penemuan bengkel berbasis lokasi |
+| Rekomendasi Suku Cadang | Saran suku cadang cerdas dengan link pencarian keyword platform |
+| Pencari Bengkel | Penemuan bengkel berbasis lokasi via Opnavi Maps Platform |
 
 #### 2.3 Kelas Pengguna dan Karakteristik
 | Tipe Pengguna | Deskripsi |
@@ -60,12 +63,14 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
 - Backend: Server Linux/Windows dengan Python 3.8+
 - Database: PostgreSQL 14+ dengan ekstensi pgvector
 - Frontend: Node.js 16+, Next.js 13+
+- Layanan peta: Opnavi Maps Platform Web Service
 
 #### 2.5 Kendala Desain dan Implementasi
 - Harus menggunakan metodologi Test-Driven Development
 - Frontend: Next.js App Router, React Three Fiber
 - Backend: FastAPI, Python async
 - Database: PostgreSQL + pgvector untuk vector search
+- Model 3D: disiapkan sendiri (manual), referensi dari perpustakaan gratis (contoh: Meshy), bukan hasil generate AI
 - Budget: Tools open-source + layanan cloud (Vercel, Render, dll)
 
 #### 2.6 Dokumentasi Pengguna
@@ -103,14 +108,14 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
 **FR-013:** Sistem HARUS melakukan caching query sering untuk memperbaiki response time
 **FR-014:** Sistem HARUS menyediakan skor kepercayaan untuk setiap diagnosis
 
-##### 3.1.4 Integrasi Shopee Affiliate
-**FR-015:** Sistem HARUS mengekstrak kata kunci dari diagnosis untuk mencari katalog Shopee
-**FR-016:** Sistem HARUS generate link affiliate untuk suku cadang yang direkomendasikan
-**FR-017:** Sistem HARUS menampilkan estimasi harga dan ketersediaan dari Shopee
-**FR-018:** Sistem HARUS melacak klik pada link affiliate untuk analitik
+##### 3.1.4 Link Pembelian Suku Cadang
+**FR-015:** Sistem HARUS mengekstrak kata kunci dari diagnosis untuk pencarian platform pembelian
+**FR-016:** Sistem HARUS generate link pencarian keyword ke platform (Google atau platform gratis) untuk suku cadang yang direkomendasikan
+**FR-017:** Sistem HARUS menampilkan estimasi harga dan ketersediaan dari hasil pencarian platform
+**FR-018:** Sistem HARUS melacak klik pada link pencarian untuk analitik
 
 ##### 3.1.5 Pencari Bengkel
-**FR-019:** Sistem HARUS terintegrasi dengan Google Maps API untuk layanan lokasi
+**FR-019:** Sistem HARUS terintegrasi dengan Opnavi Maps Platform Web Service untuk layanan lokasi
 **FR-020:** Sistem HARUS menampilkan bengkel dalam radius 25km untuk diagnosis WORKSHOP_REQUIRED
 **FR-021:** Sistem HARUS menampilkan rating bengkel, spesialisasi, dan info kontak
 **FR-022:** Sistem HARUS menyediakan navigasi turn-by-turn ke bengkel yang dipilih
@@ -169,8 +174,8 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
 **SI-001:** Backend HARUS mengekspos RESTful JSON API di bawah `/api/v1/`
 **SI-002:** Database HARUS menggunakan PostgreSQL dengan ekstensi pgvector
 **SI-003:** API Eksternal:
-  - Shopee Affiliate API (untuk pencarian produk dan generate link)
-  - Google Maps API (untuk geolokasi bengkel)
+  - Platform pencarian keyword (Google atau platform gratis) untuk link pembelian suku cadang
+  - Opnavi Maps Platform Web Service (untuk geolokasi bengkel)
   - OpenAI/Claude API (untuk LLM di RAG pipeline)
 **SI-004:** Autentikasi HARUS menggunakan JWT dengan refresh tokens
 
@@ -183,7 +188,7 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
 ### 5. Fitur Sistem
 
 #### 5.1 Fitur: 3D Vehicle Configurator
-**Deskripsi:** Visualisasi 3D interaktif mengizinkan pengguna memodifikasi tampilan kendaraan
+**Deskripsi:** Visualisasi 3D interaktif mengizinkan pengguna memodifikasi tampilan kendaraan (model 3D disiapkan sendiri, bukan hasil generate AI)
 **Stimulus:** Pengguna memilih kategori komponen (roda, knalpot, body kit)
 **Respons:**
   - Tampilkan opsi yang tersedia di panel scrollable
@@ -201,22 +206,21 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
   - Klasifikasikan tingkat keparahan berdasarkan kompleksitas perbaikan dan implikasi keamanan
   - Kembalikan JSON terstruktur dengan detail diagnosis, langkah perbaikan, suku cadang, bengkel
 
-#### 5.3 Fitur: Integrasi Shopee Affiliate
-**Deskripsi:** Monetisasi melalui link affiliate untuk suku cadang yang direkomendasikan
+#### 5.3 Fitur: Link Pembelian Suku Cadang
+**Deskripsi:** Referensi pembelian melalui link pencarian keyword untuk suku cadang yang direkomendasikan (bukan terpadu ke satu ecommerce saja)
 **Stimulus:** Diagnosis mengembalikan daftar suku cadang yang direkomendasikan
 **Respons:**
   - Ekstrak kata kunci (nama suku cadang, model kendaraan, brand) dari diagnosis
-  - Query Shopee Affiliate API untuk produk yang cocok
-  - Generate link affiliate yang dapat dilacak dengan parameter UTM
-  - Tampilkan harga, ketersediaan, dan rating penjual
-  - Catat event klik untuk atribusi revenue
+  - Generate link pencarian keyword ke platform (Google atau platform gratis)
+  - Tampilkan hasil pencarian dengan estimasi harga, ketersediaan, dan rating
+  - Catat event klik untuk analitik
 
 #### 5.4 Fitur: Pencari Bengkel
 **Deskripsi:** Menemukan bengkel perbaikan terdekat untuk masalah kompleks
 **Stimulus:** Tingkat keparahan diagnosis = WORKSHOP_REQUIRED
 **Respons:**
   - Dapatkan lokasi pengguna (dengan izin) atau gunakan aproksimasi berbasis IP
-  - Query Google Maps Place API untuk "auto repair" dalam radius
+  - Query Opnavi Maps Platform Web Service untuk "auto repair" dalam radius
   - Filter hasil berdasarkan spesialisasi kendaraan jika tersedia di database
   - Tampilkan hasil dalam tampilan list dan map dengan sorting jarak
   - Sediakan tombol "Navigasi" meluncurkan aplikasi maps eksternal
@@ -259,15 +263,15 @@ Aplikasi web mandiri dengan layanan API backend, database PostgreSQL, dan integr
 - **vehicles:** id (UUID), brand (string), model (string), year_start/end (int), category (string)
 - **symptoms:** id (UUID), symptom_code (string), description (text), category (string), embedding (vector)
 - **diagnoses:** id (UUID), title (string), technical_explanation (text), severity_level (enum), repair_steps (JSONB)
-- **spare_parts:** id (UUID), part_name (string), part_number (string), brand (string), price_min/max (numeric), shopee_item_id/shop_id (string), default_shopee_url (text)
+- **spare_parts:** id (UUID), part_name (string), part_number (string), brand (string), price_min/max (numeric), search_keyword (string), source_url (text)
 - **workshops:** id (UUID), name (string), address (text), latitude/longitude (double), rating (numeric), specialties (text array)
 - **mappings:** symptom_id/diagnosis_id (UUID foreign keys), confidence_weight (float); diagnosis_id/spare_part_id (UUID foreign keys), is_primary (boolean)
 
 #### 7.3 To Be Determined (TBD)
-- Struktur komisi affiliate Shopee pasti untuk difinalisasi
-- Batas penggunaan Google Maps API dan proyeksi biaya
-- Keputusan final provider LLM (OpenAPI vs Claude vs open-source)
-- Roadmap mobile app (Fase 2)
+- Struktur komisi/referensi platform pencarian pasti untuk difinalisasi
+- Batas penggunaan Opnavi Maps Platform Web Service dan proyeksi biaya
+- Keputusan final provider LLM (OpenAI vs Claude vs open-source)
+- Roadmap Fase 2 (mobile app): setelah rilis web Fase 1, platform direncanakan menjadi aplikasi mobile (iOS/Android); stack dan jadwal final masih TBD
 
 ---
-*Versi Dokumen 1.0 | Dibuat: 19 Oktober 2026*
+*Versi Dokumen 1.1 | Diperbarui: 11 Desember 2026*
