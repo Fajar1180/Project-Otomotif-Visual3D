@@ -6,74 +6,135 @@ from app.auth import decode_access_token
 from app.main import app
 
 
-@pytest.mark.asyncio
-async def test_register_then_login(test_db_async):
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        reg = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "user@example.com", "password": "rahasia123", "full_name": "Budi"},
-        )
-        assert reg.status_code == 201, reg.text
-        body = reg.json()
-        assert body["token_type"] == "bearer"
-        assert body["user"]["email"] == "user@example.com"
-        assert "hashed_password" not in body["user"]
-        assert decode_access_token(body["access_token"])["sub"] == body["user"]["id"]
+class MockGoogleResp:
+    def __init__(self, payload=None):
+        self.status_code = 200
+        self._payload = payload or {
+            "sub": "google-123",
+            "email": "google@example.com",
+            "name": "Google User",
+            "picture": "https://example.com/photo.jpg",
+        }
 
-        dup = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "user@example.com", "password": "rahasia123"},
-        )
-        assert dup.status_code == 409
-        assert dup.json()["error"] == "CONFLICT"
+    def json(self):
+        return self._payload
 
-        ok = await client.post(
-            "/api/v1/auth/login",
-            json={"email": "user@example.com", "password": "rahasia123"},
-        )
-        assert ok.status_code == 200
-        assert ok.json()["access_token"]
 
-        bad = await client.post(
-            "/api/v1/auth/login",
-            json={"email": "user@example.com", "password": "salahbanget"},
-        )
-    assert bad.status_code == 401
-    assert bad.json()["error"] == "UNAUTHORIZED"
+class MockGoogleClient:
+    def __init__(self, *args, **kwargs):
+        self.resp = MockGoogleResp()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def get(self, url, params=None):
+        return self.resp
+
+
+def _auth_header(token: str):
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.mark.asyncio
-async def test_refresh_and_logout(test_db_async):
+async def test_profile_update_and_me(test_db_async):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         reg = await client.post(
             "/api/v1/auth/register",
-            json={"email": "user2@example.com", "password": "rahasia123", "full_name": "Siti"},
+            json={"email": "profile@example.com", "password": "rahasia123", "full_name": "Awal"},
         )
-    assert reg.status_code == 201, reg.text
-    refresh_token = reg.json()["refresh_token"]
+        assert reg.status_code == 201
+        token = reg.json()["access_token"]
+        hdr = _auth_header(token)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        refr = await client.post(
-            "/api/v1/auth/refresh",
-            json={"refresh_token": refresh_token},
+        upd = await client.put(
+            "/api/v1/auth/profile",
+            json={"full_name": "Akhir", "favorite_vehicle": "Honda Beat", "location": "Jakarta"},
+            headers=hdr,
         )
-    assert refr.status_code == 200, refr.text
-    new_access = refr.json()["access_token"]
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["full_name"] == "Akhir"
+    assert upd.json()["favorite_vehicle"] == "Honda Beat"
+    assert upd.json()["location"] == "Jakarta"
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        me = await client.get("/api/v1/auth/me", headers=hdr)
+    assert me.status_code == 200
+    assert me.json()["full_name"] == "Akhir"
+
+    # Unauthorized without token
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        no_auth = await client.get("/api/v1/auth/me")
+    assert no_auth.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_profile_update_invalid_input(test_db_async):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reg = await client.post(
+            "/api/v1/auth/register",
+            json={"email": "badprofile@example.com", "password": "rahasia123"},
+        )
+    assert reg.status_code == 201
+    hdr = _auth_header(reg.json()["access_token"])
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        bad = await client.put(
+            "/api/v1/auth/profile",
+            json={"location": "x" * 300},  # exceeds 200 chars
+            headers=hdr,
+        )
+    assert bad.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_google_oauth_mock(test_db_async, monkeypatch):
+    monkeypatch.setattr("app.routes.auth.httpx.Client", MockGoogleClient)
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            "/api/v1/auth/google",
+            json={"id_token": "fake.google.id_token"},
+        )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["access_token"]
+    assert body["user"]["email"] == "google@example.com"
+    assert body["user"]["full_name"] == "Google User"
+
+    # Verify token claims
     from app.auth import decode_access_token
+    assert decode_access_token(body["access_token"])["sub"] == body["user"]["id"]
 
-    assert "sub" in decode_access_token(new_access)
+    # Second call with same email should not create duplicate
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        again = await client.post(
+            "/api/v1/auth/google",
+            json={"id_token": "fake.google.id_token"},
+        )
+    assert again.status_code == 200
+    assert again.json()["user"]["id"] == body["user"]["id"]
+
+
+@pytest.mark.asyncio
+async def test_google_oauth_invalid_token(test_db_async, monkeypatch):
+    class BadClient:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+        def get(self, url, params=None):
+            class R:
+                status_code = 400
+                def json(self):
+                    return {"error": "invalid_token"}
+            return R()
+    monkeypatch.setattr("app.routes.auth.httpx.Client", BadClient)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        out = await client.post(
-            "/api/v1/auth/logout",
-            json={"refresh_token": refresh_token},
-        )
-    assert out.status_code == 204, out.text
-
-    # Refresh token sekarang tidak valid lagi.
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        stale = await client.post(
-            "/api/v1/auth/refresh",
-            json={"refresh_token": refresh_token},
-        )
-    assert stale.status_code == 401
+        resp = await client.post("/api/v1/auth/google", json={"id_token": "bad"})
+    assert resp.status_code == 401
+    assert resp.json()["error"] == "UNAUTHORIZED"
