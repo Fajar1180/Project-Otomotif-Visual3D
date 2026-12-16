@@ -152,8 +152,10 @@ class User(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
     email = Column(String(255), unique=True, nullable=False, index=True)
-    hashed_password = Column(String(255), nullable=False)
+    hashed_password = Column(String(255), nullable=True)
     full_name = Column(String(150), nullable=True)
+    favorite_vehicle = Column(String(100), nullable=True)
+    location = Column(String(200), nullable=True)
     role = Column(String(20), nullable=False, default="user")  # "user" | "admin"
     created_at = Column(DateTime, default=func.now())
 
