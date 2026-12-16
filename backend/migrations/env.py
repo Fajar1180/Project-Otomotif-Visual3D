@@ -9,8 +9,20 @@ from alembic import context
 # Add backend to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
-from app.database import Base
-from app.models import Vehicle, Symptom, Diagnosis, SparePart, Workshop, SymptomDiagnosisMap, DiagnosisPartMap, VehicleSymptom, VehicleWorkshop
+from models import Base, Vehicle, Symptom, Diagnosis, SparePart, Workshop, SymptomDiagnosisMap, DiagnosisPartMap
+
+# Minimal shim so migration 001 (postgresql.ARRAY) compiles on SQLite when
+# running alembic offline/online tests against sqlite://. Real Postgres deploys
+# use the native ARRAY type and never hit this branch.
+try:
+    from sqlalchemy.dialects.sqlite.base import SQLiteTypeCompiler
+    if not hasattr(SQLiteTypeCompiler, "_visit_ARRAY_shim"):
+        def _visit_ARRAY_shim(self, type_, **kw):
+            return "TEXT"
+        SQLiteTypeCompiler._visit_ARRAY_shim = _visit_ARRAY_shim
+        SQLiteTypeCompiler.visit_ARRAY = _visit_ARRAY_shim
+except Exception:  # pragma: no cover - shim best effort
+    pass
 
 # this is the Alembic Config object
 config = context.config

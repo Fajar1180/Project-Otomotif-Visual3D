@@ -1,6 +1,6 @@
 'use client'
 
-import { ShopeeSearchPage } from '@/app/components/ShopeeSearchPage'
+import { PurchaseLinkSearch } from '@/app/components/PurchaseLinkSearch'
 import dynamic from 'next/dynamic'
 
 const ThreeProductCarousel = dynamic(() => import('@/app/components/ThreeProductCarousel').then(mod => mod.ThreeProductCarousel), {

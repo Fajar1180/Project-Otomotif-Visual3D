@@ -8,7 +8,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import (
-    Column, String, Integer, Float, Text, JSON, DateTime, 
+    Column, String, Integer, Float, Text, JSON, DateTime,
     Boolean, UniqueConstraint, ForeignKey, func,
     Enum as SAEnum,
 )
@@ -82,9 +82,11 @@ class SparePart(Base):
     brand = Column(String(100), nullable=True)
     price_min = Column(Float, nullable=True)
     price_max = Column(Float, nullable=True)
-    default_shopee_url = Column(String(500), nullable=True)
     shopee_item_id = Column(String(50), nullable=True)
     shopee_shop_id = Column(String(50), nullable=True)
+    default_shopee_url = Column(String(500), nullable=True)
+    search_keyword = Column(String(255), nullable=True)
+    source_url = Column(Text, nullable=True)
     created_at = Column(DateTime, default=func.now())
 
     # Relationships
@@ -173,6 +175,19 @@ class RefreshToken(Base):
     created_at = Column(DateTime, default=func.now())
 
     user = relationship("User", back_populates="refresh_tokens")
+
+
+class PurchaseLinkClick(Base):
+    """Click analytics for purchase-link search results."""
+    __tablename__ = "purchase_link_clicks"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    spare_part_id = Column(String(36), ForeignKey("spare_parts.id"), nullable=True, index=True)
+    keyword = Column(String(255), nullable=False)
+    platform = Column(String(50), nullable=False, default="google")
+    created_at = Column(DateTime, default=func.now())
+    ip_hash = Column(String(64), nullable=True)
+    ua = Column(Text, nullable=True)
 
 
 class DiagnosticResult(Base):
