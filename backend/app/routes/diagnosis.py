@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -13,8 +13,8 @@ from app.schemas import DiagnosisAnalyzeRequest, DiagnosisAnalyzeResponse
 from app.services.diagnosis import DiagnosisService
 from app.services.rag import RAGService
 from app.services.llm import LLMServiceFactory
+from app.services.cache import dx_cache
 from config import settings
-
 
 router = APIRouter(prefix="/api/v1", tags=["diagnosis"])
 
@@ -58,6 +58,7 @@ def diagnosis_history(
 @router.post("/diagnosis/analyze", response_model=DiagnosisAnalyzeResponse)
 async def analyze_diagnosis(
     request: DiagnosisAnalyzeRequest,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> DiagnosisAnalyzeResponse:
     """
@@ -87,13 +88,27 @@ async def analyze_diagnosis(
     try:
         rag_service = RAGService()
         llm_service = LLMServiceFactory.create(
-            api_key=settings.openai_api_key if hasattr(settings, "openai_api_key") else None,
-            mock=True,
+            api_key=settings.OPENAI_API_KEY if hasattr(settings, "OPENAI_API_KEY") else None,
         )
         diagnosis_service = DiagnosisService(rag_service, llm_service)
 
+        # In-memory TTL cache keyed by normalized symptom + vehicle context.
+        cache_key = (
+            " ".join((request.symptom_text or "").lower().split())
+            + "|"
+            + f"{request.vehicle_make or ''}|{request.vehicle_model or ''}|{request.vehicle_year or ''}|{request.vehicle_id or ''}"
+        )
+        cached = dx_cache.get(cache_key)
+        if cached:
+            if response is not None:
+                response.headers["X-Cache"] = "HIT"
+            return DiagnosisAnalyzeResponse(**cached)
+
         result = await diagnosis_service.analyze(db, request)
-        db.commit()
+        payload = result.model_dump(mode="json")
+        dx_cache.set(cache_key, payload)
+        if response is not None:
+            response.headers["X-Cache"] = "MISS"
         return result
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))

@@ -12,6 +12,8 @@ class DiagnosisAnalyzeRequest(BaseModel):
     vehicle_make: Optional[str] = Field(None, min_length=1, max_length=100, description="Vehicle brand if no saved vehicle")
     vehicle_model: Optional[str] = Field(None, min_length=1, max_length=100, description="Vehicle model")
     vehicle_year: Optional[int] = Field(None, ge=1900, le=2100, description="Vehicle year")
+    latitude: Optional[float] = Field(None, description="User latitude (for nearest workshop lookup)")
+    longitude: Optional[float] = Field(None, description="User longitude (for nearest workshop lookup)")
 
 
 class RepairStepResponse(BaseModel):
@@ -55,6 +57,13 @@ class WorkshopRecommendation(BaseModel):
     maps_url: str = Field(..., description="Google Maps URL")
 
 
+class AlternativeDiagnosis(BaseModel):
+    """Candidate diagnosis alternative with its own confidence score."""
+    title: str = Field(..., description="Diagnosis title")
+    severity_level: str = Field(..., description="DIY_EASY | DIY_HARD | WORKSHOP_REQUIRED")
+    confidence_score: float = Field(..., ge=0.0, le=1.0, description="Confidence 0.0-1.0")
+
+
 class DiagnosisAnalyzeResponse(BaseModel):
     """M3: Diagnosis analyze endpoint response (conform to API spec v1)."""
     diagnosis_id: UUID
@@ -67,3 +76,4 @@ class DiagnosisAnalyzeResponse(BaseModel):
     repair_steps: List[RepairStepResponse] = Field(default_factory=list, description="Step-by-step repair instructions")
     recommended_parts: List[PartRecommendation] = Field(default_factory=list, description="Recommended spare parts with Shopee links")
     recommended_workshops: List[WorkshopRecommendation] = Field(default_factory=list, description="Recommended workshops (may be empty if server not configured)")
+    alternatives: List["AlternativeDiagnosis"] = Field(default_factory=list, description="Other candidate diagnoses, each with its own confidence score")

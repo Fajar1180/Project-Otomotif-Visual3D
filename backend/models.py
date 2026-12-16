@@ -12,6 +12,7 @@ from sqlalchemy import (
     Boolean, UniqueConstraint, ForeignKey, func,
     Enum as SAEnum,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import declarative_base, relationship
 import enum
 
@@ -64,7 +65,9 @@ class Diagnosis(Base):
     title = Column(String(255), nullable=False)
     technical_explanation = Column(Text, nullable=False)
     severity_level = Column(SAEnum(SeverityLevel), nullable=False)
-    repair_steps = Column(JSON, nullable=True)  # List[{step: int, description: str}]
+    repair_steps = Column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True
+    )  # ponytail: swap to JSONB for pgvector/Postgres deployments
     created_at = Column(DateTime, default=func.now())
 
     # Relationships
@@ -200,7 +203,9 @@ class DiagnosticResult(Base):
     diagnosis = Column(Text, nullable=False)
     severity = Column(SAEnum(SeverityLevel), nullable=False)
     confidence_score = Column(Float, nullable=True)  # 0.0-1.0
-    repair_steps = Column(JSON, nullable=True)
+    repair_steps = Column(
+        JSON().with_variant(JSONB, "postgresql"), nullable=True
+    )  # ponytail: swap to JSONB for pgvector/Postgres deployments
     created_at = Column(DateTime, default=func.now())
 
     # Relationships
