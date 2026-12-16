@@ -1,21 +1,29 @@
 """LLM (Language Model) integration service for diagnosis generation."""
+
 from typing import Optional, Dict, Any
 import json
 import logging
+import re
 
 from tenacity import retry, stop_after_attempt, wait_exponential
 from openai import AsyncOpenAI
+
+from app.services.knowledge import diagnosis_from_symptom
 
 logger = logging.getLogger(__name__)
 
 
 class LLMService:
-    """OpenAI/Claude LLM service for diagnosis generation."""
+    """OpenAI/Claude LLM service for diagnosis generation.
+
+    Falls back to a deterministic keyword heuristic when no API key is
+    configured or the provider errors, so every code path works offline.
+    """
 
     def __init__(self, api_key: str, model: str = "gpt-3.5-turbo", mock: bool = False):
         """
         Initialize LLM service.
-        
+
         Args:
             api_key: OpenAI API key
             model: Model name (gpt-3.5-turbo, gpt-4, etc.)
@@ -34,28 +42,28 @@ class LLMService:
     ) -> Dict[str, Any]:
         """
         Generate diagnosis using LLM with RAG context.
-        
+
         Args:
             symptom_text: User's symptom description
             vehicle_context: Vehicle info (make, model, year)
             rag_context: Retrieved context from VectorStore
-            
+
         Returns:
             Dict with diagnosis, severity, confidence, repair_steps
         """
         if self.mock:
-            return self._mock_diagnosis(symptom_text, vehicle_context)
+            return self._mock_diagnosis(symptom_text, vehicle_context, rag_context)
 
         # Build prompt with RAG context
         prompt = self._build_prompt(symptom_text, vehicle_context, rag_context)
-        
+
         try:
             response = await self._call_openai(prompt)
             return self._parse_response(response)
         except Exception as e:
             logger.error(f"LLM error: {e}")
             # Fallback to mock if API fails
-            return self._mock_diagnosis(symptom_text, vehicle_context)
+            return self._mock_diagnosis(symptom_text, vehicle_context, rag_context)
 
     def _build_prompt(
         self,
@@ -68,7 +76,7 @@ class LLMService:
             f"- {d['title']}: {d['explanation'][:100]}"
             for d in rag_context.get("diagnoses", [])[:3]
         ])
-        
+
         parts_context = "\n".join([
             f"- {p['part_name']} ({p['category']}): {p['price_range']}"
             for p in rag_context.get("spare_parts", [])[:5]
@@ -106,7 +114,7 @@ Hanya JSON, tidak ada penjelasan tambahan."""
         """Call OpenAI API asynchronously."""
         if not self.client:
             raise ValueError("OpenAI client not initialized")
-        
+
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -125,39 +133,54 @@ Hanya JSON, tidak ada penjelasan tambahan."""
         """Parse LLM JSON response."""
         try:
             # Extract JSON from response
-            start = response_text.find('{')
-            end = response_text.rfind('}') + 1
+            start = response_text.find("{")
+            end = response_text.rfind("}") + 1
             json_str = response_text[start:end] if start != -1 else response_text
-            
+
             parsed = json.loads(json_str)
-            
+
             # Validate required fields
             required = ["diagnosis", "severity", "confidence", "repair_steps"]
             for field in required:
                 if field not in parsed:
                     raise ValueError(f"Missing field: {field}")
-            
+
             # Validate severity enum
             if parsed["severity"] not in ["DIY_EASY", "DIY_HARD", "WORKSHOP_REQUIRED"]:
                 parsed["severity"] = "WORKSHOP_REQUIRED"  # Failsafe
-            
+
+            parsed["confidence"] = max(0.0, min(1.0, float(parsed.get("confidence", 0.5))))
             return parsed
         except json.JSONDecodeError:
             logger.warning("Failed to parse LLM response as JSON, using mock")
-            return self._mock_diagnosis("", "")
+            return self._mock_diagnosis("", "", {})
 
-    def _mock_diagnosis(self, symptom_text: str, vehicle_context: str) -> Dict[str, Any]:
-        """Return mock diagnosis for testing/fallback."""
+    def _mock_diagnosis(
+        self,
+        symptom_text: str,
+        vehicle_context: str,
+        rag_context: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Deterministic heuristic diagnosis used when no API key or API fails."""
+        rag_context = rag_context or {}
+        candidates = rag_context.get("diagnoses", [])
+
+        if candidates:
+            best = candidates[0]
+            return {
+                "diagnosis": best.get("title", "") + ". " + (best.get("explanation") or ""),
+                "severity": best.get("severity", "WORKSHOP_REQUIRED"),
+                "confidence": max(0.0, min(1.0, float(best.get("confidence", 0.5)))),
+                "repair_steps": best.get("repair_steps")
+                or [{"step": 1, "description": "Periksa kendaraan ke bengkel terdekat"}],
+            }
+
+        fallback = diagnosis_from_symptom(symptom_text)
         return {
-            "diagnosis": "Kemungkinan carbon buildup di ruang bakar atau kualitas bahan bakar rendah. Mesin butuh fuel system cleaning dan pemeriksaan injector.",
-            "severity": "DIY_HARD",
-            "confidence": 0.82,
-            "repair_steps": [
-                {"step": 1, "description": "Gunakan fuel octane booster (Premium Fuel) untuk pembersihan otomatis"},
-                {"step": 2, "description": "Bawa ke bengkel untuk fuel system flush jika masalah berlanjut"},
-                {"step": 3, "description": "Ganti fuel filter dan air filter (preventive maintenance)"},
-                {"step": 4, "description": "Test drive untuk verifikasi perbaikan"},
-            ],
+            "diagnosis": fallback["title"],
+            "severity": fallback["severity"],
+            "confidence": fallback["confidence"],
+            "repair_steps": fallback["repair_steps"],
         }
 
 
@@ -165,8 +188,10 @@ class LLMServiceFactory:
     """Factory for creating LLM service instances."""
 
     @staticmethod
-    def create(api_key: Optional[str] = None, mock: bool = False) -> LLMService:
-        """Create LLM service."""
+    def create(api_key: Optional[str] = None, mock: Optional[bool] = None) -> LLMService:
+        """Create LLM service. Auto-mocks when no API key unless forced."""
+        if mock is None:
+            mock = not api_key
         return LLMService(
             api_key=api_key or "",
             model="gpt-3.5-turbo",

@@ -44,6 +44,13 @@ HUGGINGFACE_MODEL_ID: str = os.getenv("HUGGINGFACE_MODEL_ID", "")
 EXTERNAL_3D_WORKER_URL: str = os.getenv("EXTERNAL_3D_WORKER_URL", "")
 THREE_D_OUTPUT_DIR: str = os.getenv("THREE_D_OUTPUT_DIR", os.path.join(BASE_DIR, "generated_meshes"))
 
+# === LLM / RAG ==
+OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-3.5-turbo")
+# ponytail: diagnosis response target cache TTL (seconds) & max entries
+DX_CACHE_TTL: float = float(os.getenv("DX_CACHE_TTL", "300"))
+DX_CACHE_MAX: int = int(os.getenv("DX_CACHE_MAX", "512"))
+
 # === CORS ===
 # Comma-separated list of browser origins allowed to call this API.
 CORS_ORIGINS: list[str] = [
