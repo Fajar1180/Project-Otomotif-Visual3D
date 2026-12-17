@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useAuthStore } from "@/app/store/auth";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const { login, isLoading, error, clearError } = useAuthStore();
@@ -14,6 +16,8 @@ export default function LoginPage() {
     clearError();
     try {
       await login(email, password);
+      router.replace("/");
+      router.refresh();
     } catch {
       // error already set in store
     }
@@ -29,9 +33,11 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
+            <label htmlFor="login-email" className="block text-sm font-medium mb-1">Email</label>
             <input
+              id="login-email"
               type="email"
+              autoComplete="email"
               required
               className="w-full rounded border p-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
               value={email}
@@ -39,9 +45,11 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Kata Sandi</label>
+            <label htmlFor="login-password" className="block text-sm font-medium mb-1">Kata Sandi</label>
             <input
+              id="login-password"
               type="password"
+              autoComplete="current-password"
               required
               className="w-full rounded border p-2 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
               value={password}

@@ -91,7 +91,6 @@ export default function Configurator3D() {
                       <button
                         key={i}
                         onClick={() => togglePart(cat.id, part)}
-                        aria-pressed={selectedParts[cat.id] === part}
                         className={`w-full p-2 text-sm rounded transition-colors ${
                           selectedParts[cat.id] === part
                             ? 'bg-[var(--accent)] text-white'

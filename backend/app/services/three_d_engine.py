@@ -137,17 +137,34 @@ class FallbackThreeDEngine(ThreeDEngineAdapter):
             ]
         )
 
+        # Fill the real byte sizes the "filled below" placeholders promised.
+        # Leaving them 0 makes three.js GLTFLoader throw "Invalid typed
+        # array length" because every accessor slice collapses to 0 bytes.
+        pos_len = len(positions)
+        idx_len = len(indices)
+        gltf = dict(self._GLTF)
+        gltf["bufferViews"] = [
+            {"buffer": 0, "byteOffset": 0, "byteLength": pos_len, "byteStride": 12},
+            {"buffer": 0, "byteOffset": pos_len, "byteLength": idx_len},
+        ]
+        gltf["buffers"] = [{"byteLength": pos_len + idx_len}]
+
         # Pad JSON chunk to 4-byte alignment.
-        gltf_json = json.dumps(self._GLTF, separators=(",", ":")).encode()
+        gltf_json = json.dumps(gltf, separators=(",", ":")).encode()
         while (len(gltf_json) % 4) != 0:
             gltf_json += b" "
 
         json_chunk = struct.pack("<I", len(gltf_json)) + b"JSON" + gltf_json
-        bin_chunk = struct.pack("<I", len(positions) + len(indices)) + b"BIN" + positions + indices
+        # GLB chunk type must be exactly 4 bytes: "JSON\0" / "BIN\0".
+        # "BIN" (3 bytes) desyncs the chunk header so three.js ignores the
+        # binary chunk -> "Invalid typed array length".
+        bin_chunk = struct.pack("<I", len(positions) + len(indices)) + b"BIN\0" + positions + indices
 
-        header = struct.pack("<III", 0x46546C66, 2, 0)  # magic, version, length
+        # GLB magic must be the ASCII bytes "glTF" (0x67 0x6C 0x54 0x46).
+        # Written as a little-endian uint32 that is 0x46546C67.
+        # (0x46546C66 was the old, wrong value -> "flTF", which THREE.GLTFLoader rejects.)
         length = 12 + len(json_chunk) + len(bin_chunk)
-        header = struct.pack("<III", 0x46546C66, 2, length)
+        header = struct.pack("<III", 0x46546C67, 2, length)
 
         with open(mesh_path, "wb") as f:
             f.write(header)

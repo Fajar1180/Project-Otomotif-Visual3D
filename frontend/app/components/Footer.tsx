@@ -1,52 +1,80 @@
-'use client'
+'use client';
+
+import Link from 'next/link';
 
 export default function Footer() {
   return (
     <footer className="bg-[var(--card)] border-t border-[var(--border)] mt-16">
-      <div className="container-app py-8">
-        <div className="grid grid-cols-4 gap-8 mb-8">
+      <div className="container-app py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div>
-            <h3 className="font-bold mb-4">Product</h3>
-            <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
-              <li><a href="/diagnosis" className="hover:text-[var(--foreground)]">AI Diagnosis</a></li>
-                        <li><a href="/configurator" className="hover:text-[var(--foreground)]">3D Configurator</a></li>
-                        <li><a href="/workshops" className="hover:text-[var(--foreground)]">Workshop Finder</a></li>
-            </ul>
+            <h4 className="text-sm font-semibold text-[var(--foreground)] mb-4">
+              Product
+            </h4>
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/diagnosis"
+                className="text-sm text-[var(--muted-foreground)] hover:text-[var(--accent)] transition-colors"
+              >
+                AI Diagnosis
+              </Link>
+              <Link
+                href="/configurator"
+                className="text-sm text-[var(--muted-foreground)] hover:text-[var(--accent)] transition-colors"
+              >
+                3D Configurator
+              </Link>
+              <Link
+                href="/workshops"
+                className="text-sm text-[var(--muted-foreground)] hover:text-[var(--accent)] transition-colors"
+              >
+                Workshop Finder
+              </Link>
+            </div>
           </div>
           <div>
-            <h3 className="font-bold mb-4">Company</h3>
-            <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
-              <li><a href="/" className="hover:text-[var(--foreground)]">About</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">Blog</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">Contact</a></li>
-            </ul>
+            <h4 className="text-sm font-semibold text-[var(--foreground)] mb-4">
+              Resources
+            </h4>
+            <div className="flex flex-col gap-2">
+              <a
+                href="https://github.com/Fajar1180/Project-Otomotif-Visual3D"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-[var(--muted-foreground)] hover:text-[var(--accent)] transition-colors"
+              >
+                GitHub
+              </a>
+            </div>
           </div>
-          <div>
-            <h3 className="font-bold mb-4">Resources</h3>
-            <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
-              <li><a href="/" className="hover:text-[var(--foreground)]">Docs</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">API</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">FAQ</a></li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="font-bold mb-4">Legal</h3>
-            <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
-              <li><a href="/" className="hover:text-[var(--foreground)]">Privacy</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">Terms</a></li>
-              <li><a href="/" className="hover:text-[var(--foreground)]">License</a></li>
-            </ul>
+          <div className="col-span-2 md:col-span-2">
+            <h4 className="text-sm font-semibold text-[var(--foreground)] mb-4">
+              About
+            </h4>
+            <p className="text-sm text-[var(--muted-foreground)] max-w-sm leading-relaxed">
+              Otomotif AI membantu kamu merawat mobil dengan diagnosis AI dan
+              visualisasi 3D untuk memilih upgrade yang tepat.
+            </p>
           </div>
         </div>
-        <div className="border-t border-[var(--border)] pt-8 flex items-center justify-between text-sm text-[var(--muted-foreground)]">
-          <p>&copy; 2026 Otomotif AI. All rights reserved.</p>
-          <div className="flex gap-4">
-            <a href="/" className="hover:text-[var(--foreground)]">Twitter</a>
-            <a href="https://github.com/Fajar1180/Project-Otomotif-Visual3D" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--foreground)]">GitHub</a>
-            <a href="/" className="hover:text-[var(--foreground)]">LinkedIn</a>
+
+        <div className="mt-12 pt-8 border-t border-[var(--border)] flex flex-col md:flex-row justify-between items-center gap-4">
+          <p className="text-xs text-[var(--muted-foreground)]">
+            &copy; {new Date().getFullYear()} Otomotif AI. All rights
+            reserved.
+          </p>
+          <div className="flex gap-6">
+            <a
+              href="https://github.com/Fajar1180/Project-Otomotif-Visual3D"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-[var(--muted-foreground)] hover:text-[var(--accent)] transition-colors"
+            >
+              GitHub
+            </a>
           </div>
         </div>
       </div>
     </footer>
-  )
+  );
 }
