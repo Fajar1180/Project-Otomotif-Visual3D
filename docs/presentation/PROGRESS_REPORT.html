@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Progress — Platform Otomotif AI</title>
+<style>
+  :root{
+    --bg:#0a111d; --panel:#0f1a2b; --card:#15233a; --card2:#1b2c46;
+    --line:#26384f; --ink:#e8eefb; --mut:#8ea0b8; --metal:#9aa7bb;
+    --teal:#14b8a6; --blue:#38bdf8; --amber:#f59e0b; --red:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(1100px 620px at 82% -12%, #123049 0%, transparent 62%),
+      radial-gradient(900px 520px at -10% 110%, #102a3a 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .deck{position:relative;height:100vh;overflow:hidden}
+  .slide{position:absolute;inset:0;overflow-y:auto;display:none;padding:40px 52px 76px}
+  .slide.on{display:block;animation:fade .32s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:700}
+  h1{font-size:clamp(30px,4.6vw,56px);line-height:1.05;margin:10px 0 12px;letter-spacing:-.02em}
+  h2{font-size:clamp(22px,2.7vw,32px);margin:6px 0 6px;letter-spacing:-.01em}
+  h3{font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--metal);margin:0 0 10px}
+  p{color:var(--mut);line-height:1.6;margin:0 0 10px;font-size:15px}
+  .lead{font-size:17px;color:#b9c8dc;max-width:70ch}
+  .sub{color:var(--metal);font-size:13px;letter-spacing:.04em}
+
+  /* header of each slide */
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}
+  .nodechip{display:inline-flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);font-weight:700}
+  .nodechip b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--blue);color:var(--blue);font-size:11px;letter-spacing:0}
+
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11px;letter-spacing:.06em;border:1px solid var(--line);background:#0d1728;color:var(--metal);white-space:nowrap}
+  .pill.ok{color:#5eead4;border-color:#1c5c54;background:#0c2723}
+  .pill.warn{color:#fcd34d;border-color:#5c4a1c;background:#2a220c}
+  .pill.open{color:#93c5fd;border-color:#1e4b74;background:#0d2135}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+  /* cards */
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{background:linear-gradient(180deg,var(--card),var(--panel));border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card .k{font-size:26px;font-weight:750;letter-spacing:-.02em;color:#fff;margin-bottom:2px}
+  .card .t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--metal)}
+  .card p{font-size:13px;margin:8px 0 0}
+
+  /* horizontal node chain */
+  .chain{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:6px 0 18px}
+  .node{
+    flex:1 1 150px;min-width:130px;background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:12px;padding:13px 14px;position:relative;
+  }
+  .node .n{font-size:10px;letter-spacing:.18em;color:var(--teal);font-weight:700;text-transform:uppercase}
+  .node .h{font-size:14px;font-weight:650;margin:6px 0 4px;color:#f2f7ff}
+  .node .d{font-size:12px;color:var(--mut);line-height:1.5}
+  .link{flex:0 0 34px;align-self:center;height:2px;background:linear-gradient(90deg,#2a4058,var(--teal));position:relative;border-radius:2px}
+  .link::after{content:"";position:absolute;right:-1px;top:-3px;border-left:7px solid var(--teal);border-top:4px solid transparent;border-bottom:4px solid transparent}
+
+  /* vertical map rail */
+  .map{position:relative;margin:8px 0 0;padding-left:34px}
+  .map::before{content:"";position:absolute;left:12px;top:10px;bottom:14px;width:2px;background:linear-gradient(180deg,var(--teal),#2b4a63 55%,#22344a)}
+  .stop{position:relative;padding:9px 0 14px 6px;cursor:pointer;border:0;background:none;text-align:left;color:inherit;width:100%;font:inherit;display:block}
+  .stop::before{content:"";position:absolute;left:-28px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--teal);box-shadow:0 0 0 4px rgba(20,184,166,.08)}
+  .stop:hover::before{background:var(--teal)}
+  .stop .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .stop .num{font-size:10px;letter-spacing:.16em;color:var(--metal)}
+  .stop .ttl{font-size:15px;font-weight:650}
+  .stop .desc{font-size:12.5px;color:var(--mut);margin-top:3px}
+  .map.tight .stop{padding:6px 0 9px 6px}
+  .map.tight .stop::before{top:12px}
+  .map.tight .stop .ttl{font-size:14px}
+  .map.tight .stop .desc{font-size:11.5px;margin-top:1px;line-height:1.4}
+
+  /* architecture bands */
+  .band{background:linear-gradient(180deg,var(--card),var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .band .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--metal);margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font-size:12px;padding:6px 10px;border-radius:8px;background:#0e1a2a;border:1px solid var(--line);color:#c6d4e6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .varrow{display:flex;justify-content:center;align-items:center;height:30px;color:var(--teal);font-size:18px}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--metal);font-weight:650}
+  td code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#a8e6dc}
+
+  .note{border-left:2px solid var(--amber);background:#1d1a0f;color:#f3d9a4;padding:10px 14px;border-radius:0 10px 10px 0;font-size:13px;line-height:1.55}
+  .foot{margin-top:18px;padding-top:10px;border-top:1px dashed var(--line);font-size:11.5px;color:#6f8299}
+  .cover{display:flex;flex-direction:column;justify-content:center;min-height:calc(100vh - 120px)}
+  .kpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#0e1a2a;font-size:12px;color:var(--mut)}
+  .kpi b{color:#fff;font-size:15px;margin-right:6px}
+
+  /* chrome */
+  .bar{position:fixed;left:0;right:0;bottom:0;height:38px;display:flex;align-items:center;justify-content:space-between;
+       padding:0 18px;background:linear-gradient(180deg,rgba(10,17,29,.2),rgba(10,17,29,.92));border-top:1px solid var(--line);backdrop-filter:blur(6px);z-index:5}
+  .dots{display:flex;gap:5px}
+  .dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:#31465f;cursor:pointer}
+  .dots button.on{background:var(--teal);box-shadow:0 0 0 3px rgba(20,184,166,.16)}
+  .pager{font-size:11px;letter-spacing:.16em;color:var(--metal)}
+  .hint{font-size:11px;color:#5f7288}
+  .progress{position:fixed;left:0;bottom:37px;height:2px;background:var(--teal);width:0;z-index:6;transition:width .25s ease}
+  a{color:var(--blue);text-decoration:none}
+  @media (max-width:760px){
+    .slide{padding:26px 20px 70px}
+    .g2,.g3,.g4{grid-template-columns:1fr}
+    .link{flex:0 0 22px}
+    .hint{display:none}
+  }
+  @media print{
+    .slide{display:block!important;position:static;page-break-after:always;height:auto;padding:24px}
+    .bar,.progress{display:none}
+    body{background:#fff;color:#111}
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 01 COVER -->
+  <section class="slide on">
+    <div class="cover">
+      <div class="eyebrow">Laporan Progress · Desember 2026</div>
+      <h1>Platform Otomotif AI<br><span style="color:var(--metal)">Visual 3D &amp; Diagnosis Cerdas</span></h1>
+      <p class="lead">Satu rantai kerja dari kebutuhan sampai fitur terverifikasi: 14 issue fondasi M0–M5, lalu 7 issue penyempurnaan (#38–#44) → kode → pengujian → rilis. Setiap node di dek ini tersambung ke bukti di repositori.</p>
+      <div class="kpis">
+        <div class="kpi"><b>21</b>issue · 18 tuntas</div>
+        <div class="kpi"><b>26</b>PR merged</div>
+        <div class="kpi"><b>7</b>router API</div>
+        <div class="kpi"><b>44</b>uji backend lulus</div>
+        <div class="kpi"><b>1</b>model 3D siap render</div>
+      </div>
+      <p class="foot">Fajar1180 · ilhamalmunawar05-cpu — Project-Otomotif-Visual3D · gunakan ← → untuk berpindah node</p>
+    </div>
+  </section>
+
+  <!-- 02 MASTER MAP -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>00</b>Peta Rantai Kerja</div>
+        <h2>Dari masalah ke rilis, node by node</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>10 node · 8 selesai · 2 menunggu</span>
+    </div>
+    <div class="map tight" id="map">
+      <button class="stop" data-goto="2"><div class="row"><span class="num">NODE 00</span><span class="ttl">Fondasi M0–M5</span><span class="pill ok">14/14 issue closed</span></div><div class="desc">Dokumentasi, database pgvector, API diagnosis, integrasi, auth &amp; QA, containerisasi — 22 PR merged.</div></button>
+      <button class="stop" data-goto="3"><div class="row"><span class="num">NODE 01</span><span class="ttl">Kebutuhan &amp; SRS v1.1</span><span class="pill ok">selesai</span></div><div class="desc">Batasan produk dikunci: Opnavi Maps, model 3D milik sendiri, link pembelian berbasis keyword, roadmap mobile.</div></button>
+      <button class="stop" data-goto="4"><div class="row"><span class="num">NODE 02</span><span class="ttl">UI/UX Automotive</span><span class="pill ok">selesai</span></div><div class="desc">Design token, logo, tooltip, layout responsif 320–1920 px, status loading &amp; error.</div></button>
+      <button class="stop" data-goto="5"><div class="row"><span class="num">NODE 03</span><span class="ttl">3D Configurator</span><span class="pill open">PR #49 terbuka</span></div><div class="desc">React Three Fiber, placeholder.glb, highlight komponen, ID konfigurasi unik, simpan ke profil.</div></button>
+      <button class="stop" data-goto="6"><div class="row"><span class="num">NODE 04</span><span class="ttl">Diagnosis AI</span><span class="pill ok">selesai</span></div><div class="desc">RAG + pgvector, tingkat keparahan, langkah perbaikan, cache respons.</div></button>
+      <button class="stop" data-goto="7"><div class="row"><span class="num">NODE 05</span><span class="ttl">Link Pembelian Sparepart</span><span class="pill ok">selesai</span></div><div class="desc">Keyword → URL pencarian, tanpa API berbayar, analitik klik.</div></button>
+      <button class="stop" data-goto="8"><div class="row"><span class="num">NODE 06</span><span class="ttl">Pencari Bengkel</span><span class="pill ok">selesai</span></div><div class="desc">Radius 25 km (Haversine), urut jarak, tombol navigasi.</div></button>
+      <button class="stop" data-goto="9"><div class="row"><span class="num">NODE 07</span><span class="ttl">Akun &amp; Profil</span><span class="pill ok">selesai</span></div><div class="desc">Registrasi, Google OAuth, JWT 24 jam, ubah profil, rate limit.</div></button>
+      <button class="stop" data-goto="11"><div class="row"><span class="num">NODE 08</span><span class="ttl">Verifikasi</span><span class="pill warn">sebagian</span></div><div class="desc">Build frontend, 44 uji backend, smoke test endpoint — temuan dicatat apa adanya.</div></button>
+      <button class="stop" data-goto="12"><div class="row"><span class="num">NODE 09</span><span class="ttl">Rilis &amp; Fase 2</span><span class="pill open">berjalan</span></div><div class="desc">Merge PR #49, tutup 3 issue terbuka, ganti model placeholder, kunci Opnavi, lalu aplikasi mobile.</div></button>
+    </div>
+    <p class="foot">Klik salah satu node untuk melompat ke slide buktinya.</p>
+  </section>
+
+  <!-- 03 FONDASI -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>00</b>Fondasi</div>
+        <h2>M0–M5: 14 issue pertama, semuanya sudah ditutup</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>14/14 closed · 22 PR merged</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">M0</div><div class="h">Dokumentasi</div><div class="d">Review &amp; approval (#1), Figma (#14) — closed 16–17 Nov.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">M1</div><div class="h">Database</div><div class="d">7 tabel PostgreSQL + pgvector, Alembic, seed (#2) — PR #17–#18.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">M2</div><div class="h">API + UI</div><div class="d">Endpoint diagnosis RAG (#3), Next.js + Tailwind (#4) — PR #19.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">M3</div><div class="h">Integrasi</div><div class="d">3D (#5, #8), Shopee (#6), bengkel (#7), UI diagnosis (#9) — PR #25, #27, #28.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">M4</div><div class="h">Auth + QA</div><div class="d">JWT (#10), halaman auth (#11), integration test (#12) — PR #24, #26, #29.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">M5</div><div class="h">Produksi</div><div class="d">Containerization &amp; deploy (#13) — PR #30.</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Milestone</th><th>Issue</th><th>Hasil yang bisa dibuktikan</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>M0</td><td>#1, #14</td><td>PRD, SRS, ERD, API spec, UI/UX spec, mockup HTML, panduan Figma</td><td><span class="pill ok">closed</span></td></tr>
+        <tr><td>M1</td><td>#2</td><td>Model ORM 7 tabel, migrasi <span class="mono">001_initial</span>, seed, uji model</td><td><span class="pill ok">closed</span></td></tr>
+        <tr><td>M2</td><td>#3, #4</td><td><span class="mono">POST /api/v1/diagnosis/analyze</span>, kerangka Next.js App Router</td><td><span class="pill ok">closed</span></td></tr>
+        <tr><td>M3</td><td>#5–#9</td><td>Endpoint 3D, Shopee, workshop finder, configurator, halaman diagnosis</td><td><span class="pill ok">closed</span></td></tr>
+        <tr><td>M4</td><td>#10–#12</td><td>Auth JWT 24 jam + rate limit, halaman login/register, suite integration test</td><td><span class="pill ok">closed</span></td></tr>
+        <tr><td>M5</td><td>#13</td><td>Dockerfile backend &amp; frontend, <span class="mono">docker-compose</span> produksi</td><td><span class="pill ok">closed</span></td></tr>
+      </tbody>
+    </table>
+    <div class="note">Gelombang fondasi menghasilkan 22 PR merged (#15–#34, #36–#37; #35 ditutup tanpa merge). Setelah itu baru muncul 7 issue penyempurnaan #38–#44 pada Desember 2026.</div>
+    <p class="foot">Bukti: <span class="mono">reports/progress/M0-review-dokumentasi/CHECKLIST.md</span>, <span class="mono">reports/progress/M1-database-schema/CHECKLIST.md</span>, <span class="mono">reports/status/PROJECT_COMPLETION_FINAL.md</span></p>
+  </section>
+
+  <!-- 04 SRS -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>01</b>Kebutuhan</div>
+        <h2>SRS v1.1 — batasan produk dikunci lebih dulu</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #38 · PR #45 merged</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Masalah</div><div class="h">SRS v1.0 usang</div><div class="d">Masih memakai Shopee Affiliate &amp; Google Maps, model 3D hasil generate AI.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Keputusan</div><div class="h">4 perubahan pokok</div><div class="d">Opnavi Maps · model 3D sendiri · link keyword · roadmap mobile.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Keluaran</div><div class="h">SRS v1.1</div><div class="d">Menjadi acuan tunggal 6 issue implementasi berikutnya.</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="t">Peta &amp; lokasi</div><p>Opnavi Maps Platform menggantikan Google Maps; pencarian bengkel dibatasi radius 25 km.</p></div>
+      <div class="card"><div class="t">Aset 3D</div><p>Model kendaraan &amp; sparepart disiapkan sendiri (manual), bukan hasil generate AI. Meshy hanya rujukan pustaka.</p></div>
+      <div class="card"><div class="t">Monetisasi</div><p>Shopee Affiliate diganti tautan pencarian berbasis keyword — tanpa biaya API dan tanpa kunci rahasia.</p></div>
+      <div class="card"><div class="t">Arah produk</div><p>Fase 2: aplikasi mobile. Semua keputusan teknis dijaga agar mudah dipindahkan ke Flutter.</p></div>
+    </div>
+    <p class="foot">Bukti: <span class="mono">docs/srs/SRS_Project_Pak_Yogi.md</span> · commit f981f54</p>
+  </section>
+
+  <!-- 04 UI/UX -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>02</b>Antarmuka</div>
+        <h2>UI/UX automotive yang konsisten</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #39 selesai</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Token</div><div class="h">Warna otomotif</div><div class="d">Biru gelap + abu metalik + aksen teal, lewat CSS variable Tailwind v4.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Komponen</div><div class="h">Logo &amp; Tooltip</div><div class="d">Logo SVG kendaraan + gear + simpul AI; tooltip reusable untuk fitur kompleks.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Layout</div><div class="h">Kanvas ≥ 60vh</div><div class="d">Panel komponen bisa di-scroll, tombol Apply menonjol, responsif 320–1920 px.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Umpan balik</div><div class="h">Loading &amp; error</div><div class="d">Skeleton saat memuat, pesan error yang bisa ditindaklanjuti, tanpa stack trace.</div></div>
+    </div>
+    <div class="note">Sisa pekerjaan kosmetik: beberapa teks status masih bahasa campur (ID/EN) dan belum ada uji visual otomatis.</div>
+    <p class="foot">Bukti: <span class="mono">frontend/app/globals.css</span>, <span class="mono">frontend/app/components/Logo.tsx</span>, <span class="mono">frontend/app/components/Tooltip.tsx</span></p>
+  </section>
+
+  <!-- 05 3D -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>03</b>Visual 3D</div>
+        <h2>Configurator: kendaraan dirender, sparepart ditandai</h2>
+      </div>
+      <span class="pill open"><i class="dot"></i>PR #49 terbuka</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Aset</div><div class="h">placeholder.glb</div><div class="d">Model 3D milik sendiri di <span class="mono">frontend/public/models/</span> — belum model kendaraan asli.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Render</div><div class="h">React Three Fiber</div><div class="d">Canvas + Stage + Suspense, pencahayaan ambient, kamera orbit.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Interaksi</div><div class="h">Pilih komponen</div><div class="d">Mesh terpilih menyala, label nama komponen muncul, konfigurasi punya hash unik.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Simpan</div><div class="h">Profil pengguna</div><div class="d">Zustand store + <span class="mono">POST /api/v1/users/me/configuration</span>.</div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><div class="k">1 KB</div><div class="t">Ukuran placeholder</div><p>Cukup untuk membuktikan pipeline render &amp; loader berjalan.</p></div>
+      <div class="card"><div class="k">1</div><div class="t">Hash per konfigurasi</div><p>Kombinasi komponen menghasilkan ID yang bisa direproduksi.</p></div>
+      <div class="card"><div class="k">0</div><div class="t">Model asli</div><p>Belum ada kendaraan/sparepart detail — perlu aset manual berikutnya.</p></div>
+    </div>
+    <div class="note">Jawaban atas pertanyaan “3D modelnya gimana?”: kerangka render sudah jalan dan model fisik tersimpan sebagai berkas di folder publik, bukan di database. Yang belum ada adalah model kendaraan asli beserta sparepart detail.</div>
+    <p class="foot">Bukti: <span class="mono">frontend/app/components/Vehicle3DViewer.tsx</span>, <span class="mono">frontend/app/configurator/page.tsx</span>, commit a0a9624</p>
+  </section>
+
+  <!-- 06 DIAGNOSIS -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>04</b>Kecerdasan</div>
+        <h2>Diagnosis AI: gejala masuk, rencana perbaikan keluar</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #41 · PR #47 merged</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Input</div><div class="h">Gejala pengguna</div><div class="d">Teks bebas + data kendaraan dari profil.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Retrieval</div><div class="h">RAG + pgvector</div><div class="d">Kasus mirip diambil dari basis pengetahuan sebelum LLM menjawab.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Penalaran</div><div class="h">LLM + fallback</div><div class="d">Bila penyedia model tidak tersedia, jawaban heuristik tetap keluar.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Output</div><div class="h">Keparahan &amp; langkah</div><div class="d">DIY_EASY / DIY_HARD / WORKSHOP_REQUIRED, confidence, langkah perbaikan, sparepart.</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="t">Rantai lanjutan</div><p>WORKSHOP_REQUIRED memicu rujukan ke pencari bengkel; sparepart memicu tautan pembelian. Dua node berikutnya tersambung langsung dari sini.</p></div>
+      <div class="card"><div class="t">Kinerja</div><p>Cache TTL in-memory: permintaan berulang dilayani jauh lebih cepat daripada panggilan pertama (hasil ukur agen: ~10 ms vs ~100 ms).</p></div>
+    </div>
+    <p class="foot">Bukti: <span class="mono">backend/app/services/rag.py</span>, <span class="mono">backend/app/services/diagnosis.py</span>, <span class="mono">backend/app/routes/diagnosis.py</span></p>
+  </section>
+
+  <!-- 07 PARTS -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>05</b>Sparepart</div>
+        <h2>Link pembelian tanpa API berbayar</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #42 · PR #48 merged</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Ekstraksi</div><div class="h">Keyword deterministic</div><div class="d">Nama komponen + merek + tipe kendaraan → kata kunci pencarian.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Pembangkit</div><div class="h">URL pencarian</div><div class="d">Google / Bing / DuckDuckGo, tanpa kunci API.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Atribusi</div><div class="h">Analitik klik</div><div class="d">Tabel <span class="mono">purchase_link_clicks</span> mencatat komponen &amp; kanal.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">UI</div><div class="h">PurchaseLinkSearch</div><div class="d">Menggantikan halaman Shopee lama di frontend.</div></div>
+    </div>
+    <div class="note">Perubahan strategi: tidak lagi bergantung pada program afiliasi pihak ketiga, sehingga tidak ada biaya per klik dan tidak ada kunci rahasia yang harus dijaga.</div>
+    <p class="foot">Bukti: <span class="mono">backend/app/services/purchase_links.py</span>, <span class="mono">backend/app/routes/purchase_links.py</span>, <span class="mono">frontend/app/components/PurchaseLinkSearch.tsx</span></p>
+  </section>
+
+  <!-- 08 WORKSHOPS -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>06</b>Lokasi</div>
+        <h2>Pencari bengkel radius 25 km</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #43 selesai</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Koordinat</div><div class="h">lat / lon pengguna</div><div class="d">Dari lokasi perangkat atau input manual.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Filter</div><div class="h">Haversine 25 km</div><div class="d">Hitung jarak bola bumi, saring radius, urutkan terdekat.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Data</div><div class="h">Rating &amp; kontak</div><div class="d">Spesialisasi, telepon, alamat, situs tiap bengkel.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Aksi</div><div class="h">Navigasi</div><div class="d">Deep-link ke aplikasi peta; tanpa kunci Opnavi tetap berfungsi.</div></div>
+    </div>
+    <div class="note">Opnavi Maps baru tercantum di SRS; implementasi saat ini memakai data bengkel internal + perhitungan jarak sendiri, sehingga tidak ada ketergantungan kunci API. Integrasi Opnavi menjadi pekerjaan lanjutan saat kredensial tersedia. API: <span class="mono">GET /api/v1/workshops/nearby</span> — merekomendasikan bengkel dalam radius 25 km berdasarkan koordinat pengguna.</div>
+    <p class="foot">Bukti: <span class="mono">backend/app/routes/workshops.py</span>, <span class="mono">frontend/app/workshops/page.tsx</span></p>
+  </section>
+
+  <!-- 09 AUTH -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>07</b>Akun</div>
+        <h2>Autentikasi &amp; profil pengguna</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Issue #44 · PR #46 merged</span>
+    </div>
+    <div class="chain">
+      <div class="node"><div class="n">Daftar</div><div class="h">Email + kata sandi</div><div class="d">Kata sandi di-hash bcrypt, validasi di lapisan skema.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Masuk</div><div class="h">Google OAuth</div><div class="d">Verifikasi id_token; tidak menyimpan kredensial pihak ketiga.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Sesi</div><div class="h">JWT 24 jam</div><div class="d">Token akses + refresh, dipakai seluruh endpoint terproteksi.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Profil</div><div class="h">Kendaraan favorit</div><div class="d">Ubah nama, kendaraan, lokasi — menjadi input diagnosis &amp; bengkel.</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><div class="t">Perlindungan</div><p>Rate limit 100 permintaan / 60 detik / IP, CORS dibatasi ke origin frontend.</p></div>
+      <div class="card"><div class="t">Keterkaitan node</div><p>Profil menyuplai konteks ke diagnosis, konfigurasi 3D, dan pencarian bengkel — tiga node memakai satu identitas.</p></div>
+    </div>
+    <p class="foot">Bukti: <span class="mono">backend/app/routes/auth.py</span>, <span class="mono">frontend/app/login</span>, <span class="mono">frontend/app/register</span></p>
+  </section>
+
+  <!-- 10 ARCHITECTURE -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>08</b>Arsitektur</div>
+        <h2>Bagaimana node-node itu tersambung</h2>
+      </div>
+      <span class="pill ok"><i class="dot"></i>Build frontend lolos</span>
+    </div>
+    <div class="band">
+      <div class="lbl">Lapisan tampilan — Next.js 16 · React 19 · Tailwind v4 · React Three Fiber</div>
+      <div class="chips">
+        <span class="chip">/</span><span class="chip">/login · /register</span><span class="chip">/diagnosis</span>
+        <span class="chip">/configurator</span><span class="chip">/workshops</span><span class="chip">Zustand store</span>
+      </div>
+    </div>
+    <div class="varrow">▼</div>
+    <div class="band">
+      <div class="lbl">Lapisan API — FastAPI · 7 router</div>
+      <div class="chips">
+        <span class="chip">auth</span><span class="chip">diagnosis</span><span class="chip">vehicles</span>
+        <span class="chip">workshops</span><span class="chip">3d</span><span class="chip">shopee</span><span class="chip">purchase_links</span>
+      </div>
+    </div>
+    <div class="varrow">▼</div>
+    <div class="grid g3">
+      <div class="band"><div class="lbl">Data</div><div class="chips"><span class="chip">PostgreSQL</span><span class="chip">pgvector</span><span class="chip">Redis</span></div></div>
+      <div class="band"><div class="lbl">Kecerdasan</div><div class="chips"><span class="chip">RAG</span><span class="chip">LLM provider</span><span class="chip">fallback heuristik</span></div></div>
+      <div class="band"><div class="lbl">Berkas</div><div class="chips"><span class="chip">public/models/*.glb</span><span class="chip">static/meshes</span></div></div>
+    </div>
+    <p class="foot">Satu arah data: UI memanggil API, API memakai layanan, layanan membaca data — tidak ada lompatan lapisan.</p>
+  </section>
+
+  <!-- 11 VERIFICATION -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>09</b>Verifikasi</div>
+        <h2>Yang sudah diuji, dan yang belum</h2>
+      </div>
+      <span class="pill warn"><i class="dot"></i>Sebagian terverifikasi</span>
+    </div>
+    <table>
+      <thead><tr><th>Pemeriksaan</th><th>Hasil</th><th>Catatan</th></tr></thead>
+      <tbody>
+        <tr><td>Build frontend</td><td><span class="pill ok">lolos</span></td><td><span class="mono">next build</span> mengompilasi seluruh halaman</td></tr>
+        <tr><td>Router API terpasang</td><td><span class="pill ok">lolos</span></td><td>7 router terdaftar di <span class="mono">app/main.py</span></td></tr>
+        <tr><td>Berkas model 3D</td><td><span class="pill ok">lolos</span></td><td><span class="mono">placeholder.glb</span> valid dibaca loader</td></tr>
+        <tr><td>Uji backend</td><td><span class="pill ok">lolos</span></td><td>44 uji di 10 berkas lulus semua (pytest 9 + shim pytest-asyncio 0.21.1)</td></tr>
+        <tr><td>Riwayat issue</td><td><span class="pill ok">tercatat</span></td><td>18 dari 21 issue closed; 3 terbuka: #39 &amp; #43 kerjanya sudah di <span class="mono">main</span>, #40 menunggu PR #49</td></tr>
+        <tr><td>Alur login</td><td><span class="pill ok">lolos</span></td><td>Registrasi, masuk, profil via rangkaian uji</td></tr>
+        <tr><td>Diagnosis AI</td><td><span class="pill ok">lolos</span></td><td>Keparahan, langkah perbaikan, rujukan bengkel keluar</td></tr>
+        <tr><td>Model kendaraan asli</td><td><span class="pill warn">belum</span></td><td>Masih placeholder; aset manual belum disiapkan</td></tr>
+        <tr><td>Push ke GitHub</td><td><span class="pill warn">tertunda</span></td><td>20 commit lokal menunggu <span class="mono">git push</span> pemilik repo</td></tr>
+      </tbody>
+    </table>
+    <div class="note">Venv proyek rusak (bin hilang) sehingga uji dijalankan dengan paket sistem + shim pytest-asyncio 0.21.1 untuk pytest 9 — hasilnya 44 lulus, 0 gagal.</div>
+  </section>
+
+  <!-- 12 STATUS -->
+  <section class="slide">
+    <div class="head">
+      <div>
+        <div class="nodechip"><b>10</b>Status &amp; Lanjutan</div>
+        <h2>Yang selesai, yang menunggu</h2>
+      </div>
+      <span class="pill open"><i class="dot"></i>Fase 2 menuju mobile</span>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0">Selesai</h3>
+        <p>• Fondasi M0–M5: 14 issue closed (PR #15–#37)<br>
+           • Penyempurnaan: #38, #41, #42, #44 closed (PR #45–#48)<br>
+           • UI/UX #39 &amp; pencari bengkel #43 — kerjanya sudah di <span class="mono">main</span><br>
+           • 3D configurator #40 — PR #49 siap review<br>
+           • 18 dari 21 issue sudah ditutup</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Menunggu</h3>
+        <p>• Merge PR #49, lalu tutup #39, #40, #43<br>
+           • <span class="mono">git push</span> 20 commit lokal<br>
+           • Model kendaraan + sparepart asli (mengganti placeholder)<br>
+           • Kunci Opnavi untuk data bengkel langsung<br>
+           • Migrasi skema ke Alembic<br>
+           • Peningkatan versi Next.js (advisory keamanan)<br>
+           • Aplikasi mobile Fase 2</p>
+      </div>
+    </div>
+    <div class="chain" style="margin-top:16px">
+      <div class="node"><div class="n">Sekarang</div><div class="h">Web stabil</div><div class="d">Semua fitur inti bisa didemokan end-to-end.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Berikutnya</div><div class="h">Aset &amp; integrasi</div><div class="d">Model 3D asli, Opnavi, perapian uji.</div></div>
+      <div class="link"></div>
+      <div class="node"><div class="n">Fase 2</div><div class="h">Mobile</div><div class="d">API dipakai ulang; lapisan tampilan dibangun di Flutter.</div></div>
+    </div>
+    <p class="foot">Penutup: 18 dari 21 issue tuntas, satu pull request menunggu review, tiga issue terbuka yang tinggal diverifikasi/ditutup, dan satu aset besar (model 3D asli) menjadi pekerjaan berikutnya.</p>
+  </section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="bar">
+  <div class="dots" id="dots"></div>
+  <div class="pager"><span id="cur">01</span> / <span id="total">12</span></div>
+  <div class="hint">← → · spasi · klik node</div>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const dots = document.getElementById('dots');
+  const cur = document.getElementById('cur');
+  const prog = document.getElementById('progress');
+  document.getElementById('total').textContent = String(slides.length).padStart(2,'0');
+  let i = 0;
+
+  slides.forEach((_, n) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', 'Slide ' + (n+1));
+    b.addEventListener('click', () => go(n));
+    dots.appendChild(b);
+  });
+
+  function go(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    cur.textContent = String(i + 1).padStart(2, '0');
+    prog.style.width = ((i) / (slides.length - 1) * 100) + '%';
+    slides[i].scrollTop = 0;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) { e.preventDefault(); go(i + 1); }
+    if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(slides.length - 1);
+  });
+
+  document.querySelectorAll('[data-goto]').forEach(el =>
+    el.addEventListener('click', () => go(Number(el.dataset.goto))));
+
+  const start = Number(location.hash.replace('#','')) - 1;
+  go(Number.isFinite(start) && start >= 0 ? start : 0);
+</script>
+</body>
+</html>

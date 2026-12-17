@@ -37,6 +37,42 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return round(2 * r * math.asin(math.sqrt(a)), 2)
 
 
+@router.get("/nearby")
+def workshops_nearby(
+    lat: float = Query(...),
+    lng: float = Query(...),
+    radius_km: float = Query(25.0, gt=0),
+    specialty: Optional[str] = None,
+    min_rating: float = Query(0.0, ge=0, le=5),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Workshops filtered by distance using _haversine_km, sorted by distance then rating."""
+    stmt = select(Workshop).where(Workshop.rating >= min_rating)
+    workshops = db.execute(stmt).scalars().all()
+
+    if specialty:
+        workshops = [
+            w for w in workshops
+            if specialty.lower() in [str(s).lower() for s in (w.specialties or [])]
+        ]
+
+    data = []
+    for w in workshops:
+        item = WorkshopOut.model_validate(w).model_dump()
+        if w.latitude is not None and w.longitude is not None:
+            item["distance_km"] = _haversine_km(lat, lng, w.latitude, w.longitude)
+            if item["distance_km"] > radius_km:
+                continue
+            item["maps_url"] = f"https://maps.google.com/?q={w.latitude},{w.longitude}"
+        else:
+            item["distance_km"] = None
+            item["maps_url"] = None
+        data.append(item)
+
+    data.sort(key=lambda i: (i["distance_km"] is None, i["distance_km"] or 0, -(i["rating"] or 0)))
+    return {"data": data, "meta": {"total": len(data)}}
+
+
 @router.get("")
 def list_workshops(
     lat: Optional[float] = None,

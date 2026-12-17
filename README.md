@@ -161,6 +161,38 @@ docker compose logs -f api
   `.dockerignore` menjaga `.env`, `.venv`, dan `generated_meshes/` keluar dari image.
 
 Hentikan: `docker compose down` (`-v` untuk menghapus volume data).
+```
+
+## Menjalankan dengan Podman Compose (alternatif)
+
+Jika mesin tidak punya Docker, podman 5+ sudah mencakup `podman compose` yang kompatibel dengan `docker compose`.
+
+```bash
+# 1. Persiapkan .env (same file, same isi POSTGRES_PASSWORD/JWT_SECRET)
+cp .env.example .env
+# isi POSTGRES_PASSWORD dan JWT_SECRET (openssl rand -base64 32)
+
+# 2. Jalankan compose lewat podman
+podman compose up -d --build
+podman compose ps
+podman compose logs -f api
+```
+
+| Service | Port host | Keterangan |
+|---------|-----------|------------|
+| `frontend` | `${FRONTEND_PORT:-3000}` | Next.js produksi (`npm ci && npm run build && npm start`) |
+| `api` | `${API_PORT:-8000}` | FastAPI/uvicorn |
+| `celery-worker` | — | Worker antrean 3D |
+| `postgres` | `127.0.0.1:${POSTGRES_PORT:-5432}` | pgvector/pg16, volume `postgres_data` |
+| `redis` | — (internal) | Broker + hasil task; sengaja tidak dipublikasikan |
+
+- `podman compose` juga mengecek `POSTGRES_PASSWORD`/`JWT_SECRET` via `${VAR:?...}`.
+- `NEXT_PUBLIC_API_URL` tetap inline saat build; ubah butuh rebuild:
+  `podman compose up -d --build frontend`.
+- Gambaran resource: podman menjalankan container tanpa daemon docker berat; ideal untuk laptop/desktop tanpa virtualisasi berat.
+
+Hentikan: `podman compose down` (`-v` untuk menghapus volume data).
+```
 
 ---
 
