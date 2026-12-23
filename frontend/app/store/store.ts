@@ -1,82 +1,256 @@
-import { create } from "zustand"
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
-export interface ConfigPart {
-  category: string
-  part: string
+export interface Vehicle {
+  id: string;
+  name: string;
+  model: string;
+  year: number;
+  basePrice: number;
+  thumbnail?: string;
 }
 
-export interface ConfigState {
-  selectedParts: Record<string, string>
-  configId: string
-  setSelectedParts: (parts: Record<string, string>) => void
-  togglePart: (category: string, part: string) => void
-  clearParts: () => void
-  setConfigId: (id: string) => void
-  saveConfiguration: () => Promise<void>
+export interface Component {
+  id: string;
+  name: string;
+  category: string;
+  description?: string;
+  price: number;
+  inStock: boolean;
+  thumbnail?: string;
+  modelPath?: string;
+  compatibleVehicles?: string[];
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: [number, number, number];
+  colorOptions?: string[];
 }
 
-const defaultConfigId = ""
+export interface ConfiguratorState {
+  // Vehicle selection
+  selectedVehicle: Vehicle | null;
+  setSelectedVehicle: (vehicle: Vehicle | null) => void;
 
-export const useConfiguratorStore = create<ConfigState>()((set, get) => ({
-  selectedParts: {},
-  configId: defaultConfigId,
+  // Components management
+  selectedComponents: Component[];
+  addComponent: (component: Component) => void;
+  removeComponent: (componentId: string) => void;
+  clearComponents: () => void;
+  updateComponentPosition: (componentId: string, position: [number, number, number]) => void;
+  updateComponentRotation: (componentId: string, rotation: [number, number, number]) => void;
+  updateComponentScale: (componentId: string, scale: [number, number, number]) => void;
+  updateComponentColor: (componentId: string, color: string) => void;
 
-  setSelectedParts: (parts: Record<string, string>) => set({ selectedParts: parts }),
+  // Computed
+  getTotalPrice: () => number;
+  getComponentCount: () => number;
+  isComponentSelected: (componentId: string) => boolean;
 
-  togglePart: (category: string, part: string) =>
-    set((state: any) => {
-      const { selectedParts } = state
-      if (selectedParts[category] === part) {
-        const newParts = { ...selectedParts }
-        delete newParts[category]
-        return { selectedParts: newParts }
-      } else {
-        return { selectedParts: { ...selectedParts, [category]: part } }
-      }
-    }),
+  // Async state
+  loading: boolean;
+  setLoading: (loading: boolean) => void;
+  error: string | null;
+  setError: (error: string | null) => void;
 
-  clearParts: () => set({ selectedParts: {} }),
+  // Data fetching
+  vehicles: Vehicle[];
+  setVehicles: (vehicles: Vehicle[]) => void;
+  components: Component[];
+  setComponents: (components: Component[]) => void;
+  fetchVehicles: () => Promise<void>;
+  fetchComponents: () => Promise<void>;
 
-  setConfigId: (id: string) => set({ configId: id }),
+  // Persistence
+  saveConfiguration: (name: string) => void;
+  loadConfiguration: (name: string) => void;
+  deleteConfiguration: (name: string) => void;
+  savedConfigurations: Record<string, { vehicle: Vehicle | null; components: Component[]; timestamp: number }>;
+}
 
-  saveConfiguration: async () => {
-    const selectedParts = get().selectedParts
-    const configId = get().configId
-    try {
-      const token = typeof window !== "undefined"
-        ? localStorage.getItem("otomotif_auth_token")
-        : null
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      }
-      if (token) {
-        headers.Authorization = `Bearer ${token}`
-      }
+export const useConfiguratorStore = create<ConfiguratorState>()(
+  persist(
+    (set, get) => ({
+      // Vehicle selection
+      selectedVehicle: null,
+      setSelectedVehicle: (vehicle) => set({ selectedVehicle: vehicle }),
 
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/v1/users/me/configuration`,
-        {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            config_id: configId,
-            selected_parts: selectedParts,
-          }),
+      // Components management
+      selectedComponents: [],
+      addComponent: (component) =>
+        set((state) => {
+          if (state.selectedComponents.some((c) => c.id === component.id)) {
+            return state;
+          }
+          return { selectedComponents: [...state.selectedComponents, component] };
+        }),
+      removeComponent: (componentId) =>
+        set((state) => ({
+          selectedComponents: state.selectedComponents.filter((c) => c.id !== componentId),
+        })),
+      clearComponents: () => set({ selectedComponents: [] }),
+      updateComponentPosition: (componentId, position) =>
+        set((state) => ({
+          selectedComponents: state.selectedComponents.map((c) =>
+            c.id === componentId ? { ...c, position } : c
+          ),
+        })),
+      updateComponentRotation: (componentId, rotation) =>
+        set((state) => ({
+          selectedComponents: state.selectedComponents.map((c) =>
+            c.id === componentId ? { ...c, rotation } : c
+          ),
+        })),
+      updateComponentScale: (componentId, scale) =>
+        set((state) => ({
+          selectedComponents: state.selectedComponents.map((c) =>
+            c.id === componentId ? { ...c, scale } : c
+          ),
+        })),
+      updateComponentColor: (componentId, color) =>
+        set((state) => ({
+          selectedComponents: state.selectedComponents.map((c) =>
+            c.id === componentId ? { ...c, colorOptions: [color] } : c
+          ),
+        })),
+
+      // Computed
+      getTotalPrice: () => {
+        const { selectedVehicle, selectedComponents } = get();
+        const vehiclePrice = selectedVehicle?.basePrice || 0;
+        const componentsPrice = selectedComponents.reduce((sum, c) => sum + c.price, 0);
+        return vehiclePrice + componentsPrice;
+      },
+      getComponentCount: () => get().selectedComponents.length,
+      isComponentSelected: (componentId) =>
+        get().selectedComponents.some((c) => c.id === componentId),
+
+      // Async state
+      loading: false,
+      setLoading: (loading) => set({ loading }),
+      error: null,
+      setError: (error) => set({ error }),
+
+      // Data
+      vehicles: [],
+      setVehicles: (vehicles) => set({ vehicles }),
+      components: [],
+      setComponents: (components) => set({ components }),
+
+      // Fetch functions
+      fetchVehicles: async () => {
+        set({ loading: true, error: null });
+        try {
+          const res = await fetch(`${BASE_URL}/api/vehicles`);
+          if (!res.ok) throw new Error('Gagal memuat daftar kendaraan');
+          const data = await res.json();
+          set({ vehicles: data.vehicles || data, loading: false });
+        } catch (err) {
+          set({ error: err instanceof Error ? err.message : 'Terjadi kesalahan', loading: false });
         }
-      )
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.detail || "Gagal menyimpan konfigurasi")
-      }
-      const data = await res.json()
-      if (data.config_id) {
-        set({ configId: data.config_id })
-      }
-      return data
-    } catch (e: any) {
-      console.error("saveConfiguration error:", e)
-      throw e
+      },
+
+      fetchComponents: async () => {
+        set({ loading: true, error: null });
+        try {
+          const res = await fetch(`${BASE_URL}/api/components`);
+          if (!res.ok) throw new Error('Gagal memuat daftar komponen');
+          const data = await res.json();
+          set({ components: data.components || data, loading: false });
+        } catch (err) {
+          set({ error: err instanceof Error ? err.message : 'Terjadi kesalahan', loading: false });
+        }
+      },
+
+      // Saved configurations
+      savedConfigurations: {},
+      saveConfiguration: (name) => {
+        const { selectedVehicle, selectedComponents } = get();
+        set((state) => ({
+          savedConfigurations: {
+            ...state.savedConfigurations,
+            [name]: {
+              vehicle: selectedVehicle,
+              components: selectedComponents,
+              timestamp: Date.now(),
+            },
+          },
+        }));
+      },
+      loadConfiguration: (name) => {
+        const config = get().savedConfigurations[name];
+        if (config) {
+          set({ selectedVehicle: config.vehicle, selectedComponents: config.components });
+        }
+      },
+      deleteConfiguration: (name) =>
+        set((state) => {
+          const { [name]: _, ...rest } = state.savedConfigurations;
+          return { savedConfigurations: rest };
+        }),
+    }),
+    {
+      name: 'otomotif-configurator-storage',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        selectedVehicle: state.selectedVehicle,
+        selectedComponents: state.selectedComponents,
+        savedConfigurations: state.savedConfigurations,
+      }),
     }
-  },
-}))
+  )
+);
+
+// Auth store (existing)
+export interface DiagnosisState {
+  symptomText: string;
+  vehicleMake: string;
+  vehicleModel: string;
+  vehicleYear: number | null;
+  setSymptomsText: (text: string) => void;
+  setVehicleInfo: (make: string, model: string, year: number) => void;
+  reset: () => void;
+}
+
+export const useDiagnosisStore = create<DiagnosisState>((set) => ({
+  symptomText: '',
+  vehicleMake: '',
+  vehicleModel: '',
+  vehicleYear: null,
+  setSymptomsText: (text) => set({ symptomText: text }),
+  setVehicleInfo: (make, model, year) => set({ vehicleMake: make, vehicleModel: model, vehicleYear: year }),
+  reset: () => set({ symptomText: '', vehicleMake: '', vehicleModel: '', vehicleYear: null }),
+}));
+
+// Auth store
+export interface User {
+  id: string;
+  email: string;
+  name?: string;
+  avatar?: string;
+}
+
+export interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  login: (user: User) => void;
+  logout: () => void;
+  setUser: (user: User | null) => void;
+}
+
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
+      user: null,
+      isAuthenticated: false,
+      login: (user) => set({ user, isAuthenticated: true }),
+      logout: () => set({ user: null, isAuthenticated: false }),
+      setUser: (user) => set({ user, isAuthenticated: !!user }),
+    }),
+    {
+      name: 'otomotif-auth-storage',
+      storage: createJSONStorage(() => localStorage),
+    }
+  )
+);
