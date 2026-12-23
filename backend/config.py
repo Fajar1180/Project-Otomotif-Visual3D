@@ -51,6 +51,11 @@ LLM_MODEL: str = os.getenv("LLM_MODEL", "gpt-3.5-turbo")
 DX_CACHE_TTL: float = float(os.getenv("DX_CACHE_TTL", "300"))
 DX_CACHE_MAX: int = int(os.getenv("DX_CACHE_MAX", "512"))
 
+# === Opnavi Maps Platform (Issue #43) ===
+OPNAVI_API_KEY: str = os.getenv("OPNAVI_API_KEY", "")
+OPNAVI_BASE_URL: str = os.getenv("OPNAVI_BASE_URL", "https://sg-restapi.opnavi.com/v3")
+OPNAVI_JS_API_KEY: str = os.getenv("OPNAVI_JS_API_KEY", "")  # For JavaScript API
+
 # === CORS ===
 # Comma-separated list of browser origins allowed to call this API.
 CORS_ORIGINS: list[str] = [
@@ -99,3 +104,6 @@ class settings:  # ponytail: namespace class mirrors module-level vars; no pydan
     EXTERNAL_3D_WORKER_URL = EXTERNAL_3D_WORKER_URL
     THREE_D_OUTPUT_DIR = THREE_D_OUTPUT_DIR
     CORS_ORIGINS = CORS_ORIGINS
+    OPNAVI_API_KEY = OPNAVI_API_KEY
+    OPNAVI_BASE_URL = OPNAVI_BASE_URL
+    OPNAVI_JS_API_KEY = OPNAVI_JS_API_KEY

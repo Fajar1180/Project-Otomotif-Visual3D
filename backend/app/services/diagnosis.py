@@ -23,6 +23,7 @@ from app.schemas import (
     WorkshopRecommendation,
     AlternativeDiagnosis,
 )
+from app.services.opnavi_maps import OpnaviMapsService, OpnaviMapsError, get_opnavi_service
 from app.services.rag import RAGService
 from app.services.llm import LLMService
 from app.services.cache import dx_cache
@@ -108,8 +109,8 @@ class DiagnosisService:
             rag_context.get("workshops", []),
         )
         if severity_level == "WORKSHOP_REQUIRED":
-            recommended_workshops = self._fetch_workshops_from_service(
-                db, request, recommended_workshops
+            recommended_workshops = await self._fetch_workshops_from_opnavi(
+                request, recommended_workshops
             )
 
         return DiagnosisAnalyzeResponse(
@@ -197,7 +198,8 @@ class DiagnosisService:
             )
         return recommendations
 
-    def _fetch_workshops_recommendations(self, workshops: list) -> list:
+    @staticmethod
+    def _fetch_workshops_recommendations(workshops: list) -> list:
         recommendations = []
         for idx, w in enumerate(workshops[:3], 1):
             recommendations.append(
@@ -213,26 +215,60 @@ class DiagnosisService:
             )
         return recommendations
 
-    def _fetch_workshops_from_service(
+    async def _fetch_workshops_from_opnavi(
         self,
-        db: Session,
         request: DiagnosisAnalyzeRequest,
         current: list,
     ) -> list:
-        from app.routes.workshops import list_workshops
+        """Fetch workshops from Opnavi Maps Platform for WORKSHOP_REQUIRED cases.
 
-        lat = float(request.latitude) if request.latitude is not None else None
-        lng = float(request.longitude) if request.longitude is not None else None
-        result = list_workshops(
-            db=db,
-            lat=lat,
-            lng=lng,
-            radius_km=25.0,
-            specialty=None,
-            min_rating=0.0,
-        )
-        workshops = (result or {}).get("data", [])[:3]
-        return self._fetch_workshops_recommendations(workshops)
+        Uses user's location (latitude/longitude from request) to find nearby workshops
+        within 25km radius, sorted by distance, with rating and contact info.
+        """
+        lat = request.latitude
+        lng = request.longitude
+
+        if lat is None or lng is None:
+            # No location provided, return existing recommendations
+            return current
+
+        try:
+            opnavi = get_opnavi_service()
+            workshops = await opnavi.search_nearby_workshops(
+                lat=lat,
+                lng=lng,
+                radius_km=25.0,
+                types="car_repair|car_dealer|car_wash|gas_station",
+            )
+
+            # Convert to WorkshopRecommendation format
+            recommendations = []
+            for idx, w in enumerate(workshops[:3], 1):
+                try:
+                    workshop_id = UUID(w["opnavi_id"]) if w["opnavi_id"] else UUID(int=idx)
+                except (ValueError, AttributeError):
+                    workshop_id = UUID(int=idx)
+
+                recommendations.append(
+                    WorkshopRecommendation(
+                        workshop_id=workshop_id,
+                        name=w["name"],
+                        address=w["address"],
+                        distance_km=w["distance_km"],
+                        rating=w.get("rating") or 0.0,
+                        phone=w.get("phone") or "-",
+                        maps_url=w.get("navigation_url", ""),  # Opnavi navigation URL
+                    )
+                )
+            return recommendations
+
+        except OpnaviMapsError:
+            # Opnavi unavailable (no API key, network error, etc.)
+            # Fall back to existing recommendations
+            return current
+        except Exception:
+            # Any other error, fall back
+            return current
 
 
 def get_diagnosis_service(
