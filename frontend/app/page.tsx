@@ -91,6 +91,6 @@ export default function Dashboard() {
           <p>• Mulai diagnosis pertama Anda untuk memulai</p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

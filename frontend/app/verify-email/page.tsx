@@ -57,5 +57,6 @@ export default function VerifyEmailPage() {
         )}
       </div>
     </div>
+  </main>
   );
 }
