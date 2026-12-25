@@ -13,7 +13,7 @@ export interface AuthTokens {
   token_type: string;
 }
 
-interface AuthState {
+export interface AuthState {
   user: User | null;
   tokens: AuthTokens | null;
   isAuthenticated: boolean;

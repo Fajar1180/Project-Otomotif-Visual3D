@@ -26,8 +26,9 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
-      <div className="w-full max-w-md space-y-6">
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8">
+      <div className="responsive-container">
+        <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <h2 className="text-2xl font-bold">Lupa Kata Sandi</h2>
           <p className="text-[var(--muted-foreground)]">
@@ -70,5 +71,6 @@ export default function ForgotPasswordPage() {
         )}
       </div>
     </div>
+  </main>
   )
 }
