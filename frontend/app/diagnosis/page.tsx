@@ -71,7 +71,8 @@ export default function DiagnosisPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center py-8 px-4">
+      <div className="w-full max-w-2xl space-y-8">
       <div className="rounded-xl p-6 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-100/50">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 bg-[var(--accent)]/10 rounded-lg flex items-center justify-center">
@@ -252,6 +253,7 @@ export default function DiagnosisPage() {
           )}
         </>
       )}
+      </div>
     </div>
   )
 }

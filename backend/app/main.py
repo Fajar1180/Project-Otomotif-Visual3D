@@ -17,6 +17,7 @@ from app.routes.vehicles import router as vehicles_router
 from app.routes.workshops import router as workshops_router
 from app.routes.users import router as users_router  # Issue T2: user configuration
 from app.routes.purchase_links import router as purchase_links_router  # Issue #42
+from app.routes.components import router as components_router  # Issue #43: spare parts
 from seed.seed_auth import seed_auth
 from config import settings
 import importlib
@@ -55,6 +56,7 @@ app.include_router(workshops_router)
 app.include_router(users_router)  # Issue T2: user configuration
 app.include_router(three_d_mod.router)
 app.include_router(purchase_links_router)  # Issue #42
+app.include_router(components_router)  # Issue #43: spare parts
 
 
 # ---------------------------------------------------------------------------

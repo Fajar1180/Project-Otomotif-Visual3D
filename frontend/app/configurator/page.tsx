@@ -155,10 +155,10 @@ export default function ConfiguratorPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 id="configurator-title" className="text-2xl sm:text-3xl lg:text-4xl font-bold bg-gradient-to-r from-[var(--text-primary)] via-[var(--accent)] to-[var(--text-secondary)] bg-clip-text text-transparent">
-                3D Konfigurator Kendaraan
+                3D Konfigurator Motor
               </h1>
               <p className="mt-1 text-[var(--text-secondary)] text-sm sm:text-base">
-                Personalisasi kendaraan Anda dengan komponen premium secara real-time
+                Personalisasi motor Anda dengan komponen premium secara real-time
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -308,7 +308,7 @@ export default function ConfiguratorPage() {
                   <svg className="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h16M8 12l-5.5-5.5a2 2 0 010-2.828l8.485-8.485a2 2 0 012.828 0l5.5 5.5M8 12l5.5 5.5a2 2 0 002.828 0l8.485-8.485a2 2 0 000-2.828L13.5 3.5M8 12V4" />
                   </svg>
-                  Model Kendaraan
+                  Model Motor
                   <span
                     className="relative group inline-flex"
                     aria-describedby="tooltip-vehicle"

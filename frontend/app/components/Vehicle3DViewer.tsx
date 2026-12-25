@@ -23,23 +23,21 @@ interface Vehicle3DViewerProps {
 }
 
 const VEHICLE_MODELS: Record<string, string> = {
-  'supra-mk4': '/models/vehicles/supra-mk4.glb',
-  'civic-type-r': '/models/vehicles/civic-type-r.glb',
-  'gt-r35': '/models/vehicles/gt-r35.glb',
-  'mustang-gt': '/models/vehicles/mustang-gt.glb',
-  'camaro-zl1': '/models/vehicles/camaro-zl1.glb',
-  'default': '/models/vehicles/default-car.glb',
+  'honda-cub': '/models/vehicles/honda-cub.glb',
+  'yamaha-mio': '/models/vehicles/yamaha-mio.glb',
+  'honda-beat': '/models/vehicles/honda-beat.glb',
+  'yamaha-nmax': '/models/vehicles/yamaha-nmax.glb',
+  'default': '/models/vehicles/default-motor.glb',
 };
 
 const COMPONENT_MODELS: Record<string, string> = {
-  'spoiler-carbon': '/models/components/spoiler-carbon.glb',
-  'body-kit-wide': '/models/components/body-kit-wide.glb',
-  'rims-forged': '/models/components/rims-forged.glb',
-  'exhaust-titanium': '/models/components/exhaust-titanium.glb',
-  'diffuser-rear': '/models/components/diffuser-rear.glb',
-  'hood-vented': '/models/components/hood-vented.glb',
-  'side-skirt': '/models/components/side-skirt.glb',
-  'brake-caliper': '/models/components/brake-caliper.glb',
+  'ban-depan': '/models/components/ban-depan.glb',
+  'ban-belakang': '/models/components/ban-belakang.glb',
+  'jok-racer': '/models/components/jok-racer.glb',
+  'tangki-custom': '/models/components/tangki-custom.glb',
+  'rangka-balap': '/models/components/rangka-balap.glb',
+  'bodi-sport': '/models/components/bodi-sport.glb',
+  'sparepart-kit': '/models/components/sparepart-kit.glb',
   'default': '/models/components/default-part.glb',
 };
 

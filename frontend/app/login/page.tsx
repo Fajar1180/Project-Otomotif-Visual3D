@@ -24,9 +24,9 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8">
-      <div className="responsive-container">
-        <div className="w-full max-w-md space-y-6">
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
+      <div className="w-full max-w-md flex flex-col items-center justify-center">
+        <div className="w-full space-y-6">
         <div className="text-center">
           <h2 className="text-2xl font-bold">Masuk</h2>
           <p className="text-[var(--muted-foreground)]">Selamat datang kembali</p>
@@ -88,7 +88,7 @@ export default function LoginPage() {
           </Link>
         </p>
       </div>
-    </div>
-  </main>
+      </div>
+    </main>
   );
 }
