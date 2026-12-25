@@ -1,6 +1,6 @@
 """Layanan link pembelian via pencarian keyword (gratis, tanpa API key).
 
-Diekstrak dari integrasi Shopee lama: untuk setiap spare part dihasilkan
+Diekstrak dari integrasi lama: untuk setiap spare part dihasilkan
 kata kunci pencarian dan URL pencarian (default Google). Estimasi harga &
 ketersediaan hanya berasal dari data DB, tidak difabrikasi scraping.
 """

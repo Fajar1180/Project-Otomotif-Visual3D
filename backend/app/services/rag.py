@@ -162,7 +162,7 @@ class RAGService:
                     "category": part.brand or "Unknown",
                     "price_range": f"{part.price_min or 0}-{part.price_max or 0}",
                     "is_primary": bool(is_primary),
-                    "shopee_url": part.default_shopee_url,
+                    "search_keyword": part.search_keyword or part.part_name,
                 })
 
         return context

@@ -160,10 +160,10 @@ async def test_diagnosis_response_structure():
 
     # Verify recommended parts structure
     for part in data["recommended_parts"]:
-        for field in ("part_id", "part_name", "brand", "price_estimate", "shopee_affiliate_link", "is_primary"):
+        for field in ("part_id", "part_name", "brand", "price_estimate", "search_keyword", "search_url", "is_primary"):
             assert field in part
 
     # Verify recommended workshops structure (may be empty)
     for ws in data["recommended_workshops"]:
-        for field in ("workshop_id", "name", "address", "distance_km", "rating", "phone", "maps_url"):
+        for field in ("workshop_id", "name", "address", "distance_km", "rating", "phone", "opnavi_map_url"):
             assert field in ws

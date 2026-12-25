@@ -123,7 +123,8 @@ async def test_3d(test_db_async):
         )
         assert r.status_code == 200
         assert "modified_mesh_url" in r.json()
-        assert len(r.json()["affiliate_links"]) == 1
+        assert len(r.json()["purchase_links"]) == 1
+        assert "google.com/search" in r.json()["purchase_links"][0]["search_url"]
 
 
 @pytest.mark.asyncio

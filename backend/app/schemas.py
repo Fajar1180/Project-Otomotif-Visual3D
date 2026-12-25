@@ -33,16 +33,17 @@ class RecommendationResponse(BaseModel):
     estimated_cost: Optional[float] = None
     urgency: str
     priority: int
-    shopee_affiliate_link: Optional[str] = None
+    search_url: Optional[str] = None
 
 
 class PartRecommendation(BaseModel):
-    """Recommendation for a spare part with Shopee affiliate link."""
+    """Recommended spare part with keyword search link (Issue #42)."""
     part_id: UUID = Field(default_factory=UUID, description="Unique part identifier")
     part_name: str = Field(..., description="Name of the spare part")
     brand: str = Field(..., description="Brand/manufacturer")
     price_estimate: str = Field(..., description="Estimated price in IDR")
-    shopee_affiliate_link: str = Field(..., description="Shopee affiliate URL")
+    search_keyword: str = Field(..., description="Keyword untuk pencarian di mesin pencari")
+    search_url: str = Field(..., description="URL pencarian (Google default)")
     is_primary: bool = Field(default=False, description="Whether this is the primary recommendation")
 
 
@@ -54,7 +55,7 @@ class WorkshopRecommendation(BaseModel):
     distance_km: float = Field(..., ge=0, description="Distance from user in km")
     rating: float = Field(..., ge=0, le=5, description="Average rating 0-5")
     phone: str = Field(..., description="Contact phone number")
-    maps_url: str = Field(..., description="Google Maps URL")
+    opnavi_map_url: str = Field(..., description="Opnavi Maps URL")
 
 
 class AlternativeDiagnosis(BaseModel):
@@ -74,6 +75,6 @@ class DiagnosisAnalyzeResponse(BaseModel):
     confidence_score: float = Field(..., ge=0.0, le=1.0, description="Confidence 0.0-1.0")
     technical_explanation: str = Field(..., description="Detailed technical explanation")
     repair_steps: List[RepairStepResponse] = Field(default_factory=list, description="Step-by-step repair instructions")
-    recommended_parts: List[PartRecommendation] = Field(default_factory=list, description="Recommended spare parts with Shopee links")
+    recommended_parts: List[PartRecommendation] = Field(default_factory=list, description="Recommended spare parts with keyword search links")
     recommended_workshops: List[WorkshopRecommendation] = Field(default_factory=list, description="Recommended workshops (may be empty if server not configured)")
     alternatives: List["AlternativeDiagnosis"] = Field(default_factory=list, description="Other candidate diagnoses, each with its own confidence score")

@@ -99,6 +99,7 @@ def _ip_hash(request: Request) -> str:
 
 
 @router.get("/purchase-links", response_model=list[PurchaseLinkOut])
+@router.post("/purchase-links", response_model=list[PurchaseLinkOut])
 def get_purchase_links(
     request: Request,
     body: Optional[PurchaseLinksRequest] = None,

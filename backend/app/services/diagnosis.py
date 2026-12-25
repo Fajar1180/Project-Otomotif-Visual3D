@@ -27,6 +27,7 @@ from app.services.rag import RAGService
 from app.services.llm import LLMService
 from app.services.cache import dx_cache
 from app.services.knowledge import diagnosis_from_symptom
+from app.services.purchase_links import build_search_url
 
 
 def _cache_key(request: DiagnosisAnalyzeRequest) -> str:
@@ -191,7 +192,10 @@ class DiagnosisService:
                     part_name=part.get("part_name", "Unknown Part"),
                     brand=part.get("brand", "Generic"),
                     price_estimate=part.get("price_range", "0"),
-                    shopee_affiliate_link=part.get("shopee_url", ""),
+                    search_keyword=part.get("search_keyword") or part.get("part_name", "Unknown Part"),
+                    search_url=build_search_url(
+                        part.get("search_keyword") or part.get("part_name", "Unknown Part")
+                    ),
                     is_primary=bool(part.get("is_primary")),
                 )
             )
@@ -208,7 +212,7 @@ class DiagnosisService:
                     distance_km=float(w.get("distance_km") or 0),
                     rating=float(w.get("rating") or 0),
                     phone=w.get("phone", "-"),
-                    maps_url=w.get("maps_url", ""),
+                    opnavi_map_url=w.get("opnavi_map_url") or "",
                 )
             )
         return recommendations

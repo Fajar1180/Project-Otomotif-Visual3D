@@ -30,11 +30,6 @@ REDIS_URL: str = os.getenv(
     "redis://localhost:6379/0",
 )
 
-# === Shopee ===
-SHOPEE_APP_ID: str = os.getenv("SHOPEE_APP_ID", "")
-SHOPEE_APP_KEY: str = os.getenv("SHOPEE_APP_KEY", "")
-SHOPEE_APP_SECRET: str = os.getenv("SHOPEE_APP_SECRET", "")
-
 # === 3D Engine Adapter (Issue #5) ===
 THREE_D_ENGINE: str = os.getenv("THREE_D_ENGINE", "fallback")  # fallback | replicate | huggingface | external
 REPLICATE_API_TOKEN: str = os.getenv("REPLICATE_API_TOKEN", "")
@@ -87,9 +82,6 @@ class settings:  # ponytail: namespace class mirrors module-level vars; no pydan
     DATABASE_URL = DATABASE_URL
     database_url = DATABASE_URL
     redis_url = REDIS_URL
-    SHOPEE_APP_ID = SHOPEE_APP_ID
-    SHOPEE_APP_KEY = SHOPEE_APP_KEY
-    SHOPEE_APP_SECRET = SHOPEE_APP_SECRET
     celery_task_always_eager = os.getenv("CELERY_ALWAYS_EAGER", "true").lower() in ("1", "true", "yes")
     THREE_D_ENGINE = THREE_D_ENGINE
     REPLICATE_API_TOKEN = REPLICATE_API_TOKEN

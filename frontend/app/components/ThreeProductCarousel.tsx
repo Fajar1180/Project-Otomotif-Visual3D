@@ -15,16 +15,16 @@ export const ThreeProductCarousel = () => {
     // Fetch products from backend
     const fetchProducts = async () => {
       try {
-        const res = await apiRequest('/shopee/search', {
+        const res = await apiRequest('/api/v1/parts/purchase-links', {
           method: 'POST',
-          body: JSON.stringify({ query: 'sparepart mobil', limit: 8 }),
+          body: JSON.stringify({ keywords: ['sparepart mobil'], platform: 'google' }),
         })
         if (!res.ok) throw new Error('Failed to fetch products')
         const data = await res.json()
         setProducts(
-          (data.items || []).map((product: any, index: number) => ({
+          (data || []).map((product: any, index: number) => ({
             ...product,
-            id: product.id || product.item_id || `product-${index}`,
+            id: product.keyword || `product-${index}`,
           }))
         )
       } catch (e) {

@@ -9,7 +9,6 @@ export default function DiagnosisPage() {
   const [year, setYear] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<any>(null)
-  const [workshops, setWorkshops] = useState<any[]>([])
   const MAX_SYMPTOM_LENGTH = 500
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -30,6 +29,16 @@ export default function DiagnosisPage() {
       return
     }
 
+    // Optional geolocation so backend can return nearest workshops
+    const coords = await new Promise<{ latitude: number; longitude: number } | null>((resolve) => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) return resolve(null)
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+        () => resolve(null),
+        { timeout: 3000 }
+      )
+    })
+
     try {
       const response = await apiRequest(
         '/api/v1/diagnosis/analyze',
@@ -41,25 +50,24 @@ export default function DiagnosisPage() {
             vehicle_make: make,
             vehicle_model: model,
             vehicle_year: parseInt(year),
+            ...(coords || {}),
           }),
         }
       )
       const data = await response.json()
       setResult(data)
-      try {
-        const wr = await apiRequest('/api/v1/workshops')
-        if (wr.ok) {
-          const wd = await wr.json()
-          setWorkshops(wd.data || wd.workshops || [])
-        }
-      } catch (e) {
-        console.error(e)
-      }
     } catch (error) {
       console.error('Error:', error)
     } finally {
       setLoading(false)
     }
+  }
+
+  const trackClick = (keyword: string) => {
+    apiRequest('/api/v1/parts/purchase-links/click', {
+      method: 'POST',
+      body: JSON.stringify({ keyword, platform: 'google' }),
+    }).catch(() => {})
   }
 
   return (
@@ -154,53 +162,95 @@ export default function DiagnosisPage() {
       </form>
 
       {result && (
-        <div className="card-hover border-l-4 border-l-[var(--accent)]">
-          <h2 className="text-xl font-bold mb-4">Hasil Diagnosis</h2>
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-[var(--muted-foreground)]">Diagnosis</p>
-              <p className="font-medium">{result.diagnosis}</p>
+        <>
+          <div className="card-hover border-l-4 border-l-[var(--accent)]">
+            <h2 className="text-xl font-bold mb-4">Hasil Diagnosis</h2>
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-[var(--muted-foreground)]">Diagnosis</p>
+                <p className="font-medium">{result.conclusion}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-[var(--muted-foreground)]">Tingkat Keparahan</p>
+                  <p className="font-medium text-[var(--accent)]">{result.severity_level}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-[var(--muted-foreground)]">Tingkat Kepercayaan</p>
+                  <p className="font-medium">{((result.confidence_score ?? 0) * 100).toFixed(0)}%</p>
+                </div>
+              </div>
+              {result.repair_steps && (
+                <div>
+                  <p className="text-sm text-[var(--muted-foreground)] mb-2">Langkah Perbaikan</p>
+                  <ul className="space-y-2">
+                    {result.repair_steps.map((step: any, i: number) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="font-bold text-[var(--accent)]">{step.step}.</span>
+                        <span>{step.description}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-[var(--muted-foreground)]">Tingkat Keparahan</p>
-                <p className="font-medium text-[var(--accent)]">{result.severity}</p>
-              </div>
-              <div>
-                <p className="text-sm text-[var(--muted-foreground)]">Tingkat Kepercayaan</p>
-                <p className="font-medium">{(result.confidence_score * 100).toFixed(0)}%</p>
-              </div>
-            </div>
-            {result.repair_steps && (
-              <div>
-                <p className="text-sm text-[var(--muted-foreground)] mb-2">Langkah Perbaikan</p>
-                <ul className="space-y-2">
-                  {result.repair_steps.map((step: any, i: number) => (
-                    <li key={i} className="flex gap-3">
-                      <span className="font-bold text-[var(--accent)]">{step.step}.</span>
-                      <span>{step.description}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
-        </div>
-      )}
 
-      {workshops.length > 0 && (
-        <div className="card mt-6">
-          <h2 className="text-xl font-bold mb-4">Rekomendasi Bengkel</h2>
-          <div className="grid grid-cols-3 gap-4">
-            {workshops.map((w: any) => (
-              <div key={w.id} className="border rounded-lg p-3">
-                <div className="font-bold">{w.name}</div>
-                <div className="text-sm text-[var(--muted-foreground)]">{w.address}</div>
-                <div className="mt-2 text-[var(--accent)] font-medium">{w.phone}</div>
+          {result.recommended_workshops?.length > 0 && (
+            <div className="card">
+              <h2 className="text-xl font-bold mb-4">Bengkel Terdekat</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {result.recommended_workshops.map((w: any) => (
+                  <div key={w.workshop_id} className="border rounded-lg p-3 space-y-1">
+                    <div className="font-bold">{w.name}</div>
+                    <div className="text-sm text-[var(--muted-foreground)]">{w.address}</div>
+                    <div className="text-xs text-[var(--muted-foreground)]">
+                      {w.distance_km} km · ⭐ {w.rating}
+                    </div>
+                    <div className="text-sm text-[var(--accent)] font-medium">{w.phone}</div>
+                    {w.opnavi_map_url && (
+                      <a
+                        href={w.opnavi_map_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-sm underline text-[var(--accent)]"
+                      >
+                        Lihat di Opnavi Maps
+                      </a>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          )}
+
+          {result.recommended_parts?.length > 0 && (
+            <div className="card">
+              <h2 className="text-xl font-bold mb-4">Cari Sparepart</h2>
+              <ul className="space-y-3">
+                {result.recommended_parts.map((p: any) => (
+                  <li key={p.part_id} className="border rounded-lg p-3 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="font-bold">{p.part_name}</div>
+                      <div className="text-xs text-[var(--muted-foreground)]">
+                        {p.brand} · Estimasi Rp {p.price_estimate}
+                      </div>
+                    </div>
+                    <a
+                      href={p.search_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackClick(p.search_keyword || p.part_name)}
+                      className="btn btn-primary shrink-0"
+                    >
+                      Cari di Google
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
     </div>
   )
