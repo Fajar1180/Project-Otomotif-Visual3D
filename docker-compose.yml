@@ -1,8 +1,6 @@
-version: "3.9"
-
 services:
   postgres:
-    image: pgvector/pgvector:pg16-latest
+    image: pgvector/pgvector:pg16
     container_name: otomotif_ai_db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -12,11 +10,6 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     restart: unless-stopped
 
   redis:
@@ -25,11 +18,6 @@ services:
     # ponytail: not published to the host — only api/worker reach it on the internal network
     volumes:
       - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     restart: unless-stopped
 
   api:
@@ -39,9 +27,9 @@ services:
     container_name: otomotif_ai_api
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
       redis:
-        condition: service_healthy
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:-otomotif_ai}
       REDIS_URL: redis://redis:6379/0
@@ -68,9 +56,9 @@ services:
     command: celery -A app.celery_app worker --loglevel=info
     depends_on:
       redis:
-        condition: service_healthy
+        condition: service_started
       postgres:
-        condition: service_healthy
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:-otomotif_ai}
       REDIS_URL: redis://redis:6379/0
@@ -90,7 +78,7 @@ services:
     container_name: otomotif_ai_frontend
     depends_on:
       api:
-        condition: service_healthy
+        condition: service_started
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
