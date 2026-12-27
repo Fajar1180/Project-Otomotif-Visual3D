@@ -19,6 +19,8 @@ from app.routes.users import router as users_router  # Issue T2: user configurat
 from app.routes.purchase_links import router as purchase_links_router  # Issue #42
 from app.routes.components import router as components_router  # Issue #43: spare parts
 from seed.seed_auth import seed_auth
+from seed.seed_yamaha import seed_yamaha
+from seed.seed_workshops import seed_workshops
 from config import settings
 import importlib
 
@@ -150,6 +152,8 @@ async def startup():
     db = SessionLocal()
     try:
         seed_auth(db)
+        seed_yamaha(db)
+        seed_workshops(db)
     finally:
         db.close()
 

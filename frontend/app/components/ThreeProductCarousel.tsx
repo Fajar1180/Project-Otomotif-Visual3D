@@ -17,7 +17,7 @@ export const ThreeProductCarousel = () => {
       try {
         const res = await apiRequest('/api/v1/parts/purchase-links', {
           method: 'POST',
-          body: JSON.stringify({ keywords: ['sparepart mobil'], platform: 'google' }),
+          body: JSON.stringify({ keywords: ['sparepart motor'], platform: 'google' }),
         })
         if (!res.ok) throw new Error('Failed to fetch products')
         const data = await res.json()

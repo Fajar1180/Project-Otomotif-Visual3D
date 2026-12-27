@@ -14,6 +14,10 @@ class DiagnosisAnalyzeRequest(BaseModel):
     vehicle_year: Optional[int] = Field(None, ge=1900, le=2100, description="Vehicle year")
     latitude: Optional[float] = Field(None, description="User latitude (for nearest workshop lookup)")
     longitude: Optional[float] = Field(None, description="User longitude (for nearest workshop lookup)")
+    conversation_history: Optional[List[str]] = Field(
+        default_factory=list,
+        description="Previous Q&A turns for interactive diagnosis context",
+    )
 
 
 class RepairStepResponse(BaseModel):
@@ -66,11 +70,18 @@ class AlternativeDiagnosis(BaseModel):
 
 
 class DiagnosisAnalyzeResponse(BaseModel):
-    """M3: Diagnosis analyze endpoint response (conform to API spec v1)."""
-    diagnosis_id: UUID
-    conclusion: str = Field(..., description="Technical diagnosis explanation (final conclusion)")
+    """M3: Diagnosis analyze endpoint response (conform to API spec v1).
+
+    When is_final is false, the response carries a follow_up_question instead of
+    a final diagnosis — the frontend should prompt the user and resubmit with
+    the additional detail.
+    """
+    diagnosis_id: Optional[UUID] = None
+    is_final: bool = Field(True, description="True if final diagnosis, false if follow-up needed")
+    follow_up_question: Optional[str] = Field(None, description="Question to clarify symptoms when not final")
+    conclusion: str = Field("", description="Technical diagnosis explanation (final conclusion)")
     severity_level: Literal["DIY_EASY", "DIY_HARD", "WORKSHOP_REQUIRED"] = Field(
-        ..., description="Severity level: DIY_EASY, DIY_HARD, WORKSHOP_REQUIRED"
+        "WORKSHOP_REQUIRED", description="Severity level: DIY_EASY, DIY_HARD, WORKSHOP_REQUIRED"
     )
     confidence_score: float = Field(..., ge=0.0, le=1.0, description="Confidence 0.0-1.0")
     technical_explanation: str = Field(..., description="Detailed technical explanation")

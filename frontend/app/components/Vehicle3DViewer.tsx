@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useMemo, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 interface Vehicle3DViewerProps {
@@ -22,24 +21,371 @@ interface Vehicle3DViewerProps {
   onModelError?: (error: Error) => void;
 }
 
-const VEHICLE_MODELS: Record<string, string> = {
-  'honda-cub': '/models/vehicles/honda-cub.glb',
-  'yamaha-mio': '/models/vehicles/yamaha-mio.glb',
-  'honda-beat': '/models/vehicles/honda-beat.glb',
-  'yamaha-nmax': '/models/vehicles/yamaha-nmax.glb',
-  'default': '/models/vehicles/default-motor.glb',
+// Warna bodi per model Yamaha (motor Indonesia)
+const MODEL_COLORS: Array<[string, number]> = [
+  ['nmax', 0x1e3a8a],     // Biru NMAX
+  ['aerox', 0xdc2626],    // Merah Aerox
+  ['mio', 0x0ea5e9],      // Biru Langit Mio
+  ['xmax', 0x334155],     // Abu-abu XMAX
+  ['r15', 0x1d4ed8],      // Biru Racing R15
+  ['r25', 0x1e40af],      // Biru R25
+  ['vixion', 0xb91c1c],   // Merah Vixion
+  ['jupiter', 0x2563eb],  // Biru Jupiter Z1
+  ['vega', 0x0284c7],     // Biru Vega Force
+];
+
+const PALETTE = [0x22d3ee, 0x34d399, 0xf59e0b, 0xf472b6, 0xa78bfa, 0xfb7185];
+
+// Pemetaan model ke tipe geometri 3D (MAXI / SPORT / BEBEK)
+const MODEL_TO_TYPE: Record<string, 'maxi' | 'sport' | 'bebek'> = {
+  nmax: 'maxi',
+  aerox: 'maxi',
+  xmax: 'maxi',
+  r15: 'sport',
+  r25: 'sport',
+  vixion: 'sport',
+  mio: 'bebek',
+  jupiter: 'bebek',
+  vega: 'bebek',
 };
 
-const COMPONENT_MODELS: Record<string, string> = {
-  'ban-depan': '/models/components/ban-depan.glb',
-  'ban-belakang': '/models/components/ban-belakang.glb',
-  'jok-racer': '/models/components/jok-racer.glb',
-  'tangki-custom': '/models/components/tangki-custom.glb',
-  'rangka-balap': '/models/components/rangka-balap.glb',
-  'bodi-sport': '/models/components/bodi-sport.glb',
-  'sparepart-kit': '/models/components/sparepart-kit.glb',
-  'default': '/models/components/default-part.glb',
+// Pemetaan kategori spare_part ke bagian 3D motor
+const PART_BY_CATEGORY: Record<string, string[]> = {
+  Ban: ['ban-depan', 'ban-belakang'],
+  Jok: ['jok'],
+  Tangki: ['tangki'],
+  Rangka: ['rangka'],
+  Bodi: ['bodi', 'fairing'],
+  Mesin: ['mesin', 'piston'],
+  CVT: ['cvt'],
+  Knalpot: ['knalpot'],
+  Lampu: ['lampu', 'headlight'],
+  Suspensi: ['suspensi', 'shock'],
 };
+
+type BikeParts = Record<string, THREE.Mesh[]>;
+
+/** Material bawaan konsisten untuk semua tipe motor */
+function makeMaterials(bodyColor: number) {
+  return {
+    body: new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.7, roughness: 0.28 }),
+    frame: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.3 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.15 }),
+    tire: new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.1, roughness: 0.85 }),
+    seat: new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.95 }),
+    lamp: new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.8, roughness: 0.1 }),
+    windscreen: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1, transmission: 0.9 }),
+  };
+}
+
+function createWheel(mats: ReturnType<typeof makeMaterials>) {
+  const wheelGroup = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.13, 16, 40), mats.tire);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 12, 32), mats.chrome);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 16), mats.frame);
+  hub.rotation.x = Math.PI / 2;
+  wheelGroup.add(tire, rim, hub);
+  for (let i = 0; i < 5; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 0.03), mats.chrome);
+    spoke.rotation.z = (i * Math.PI * 2) / 5;
+    wheelGroup.add(spoke);
+  }
+  return wheelGroup;
+}
+
+type BuildResult = { group: THREE.Group; parts: BikeParts };
+
+/** MAXI Scooter: NMAX, Aerox, XMAX — body gambot, deck rata, CVT terlihat, windscreen tinggi */
+function buildMaxiGeometry(bodyColor: number): BuildResult {
+  const mats = makeMaterials(bodyColor);
+  const { body, frame, chrome, lamp, windscreen } = mats;
+  const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
+  group.name = 'yamaha-maxi';
+
+  const add = (key: string, mesh: THREE.Mesh) => {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    (group.parts ||= []).push({ key, mesh });
+    group.add(mesh);
+    return mesh;
+  };
+
+  // Roda
+  const fw = createWheel(mats);
+  fw.position.set(1.05, 0.42, 0);
+  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
+  group.add(fw);
+
+  const rw = createWheel(mats);
+  rw.position.set(-1.05, 0.42, 0);
+  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
+  group.add(rw);
+
+  // Rangka underbone + deck
+  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.2), frame));
+  spine.position.set(0, 0.78, 0);
+
+  const deck = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), body));
+  deck.position.set(-0.15, 0.48, 0);
+
+  // Tangki / cover tengah (maxi: bodi melengkung)
+  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.65, 16, 24), body));
+  tank.rotation.z = Math.PI / 2;
+  tank.position.set(0.2, 0.95, 0);
+
+  // Jok
+  const s1 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.13, 0.36), body));
+  s1.position.set(-0.5, 0.9, 0);
+  s1.rotation.z = -0.04;
+
+  const s2 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.34), body));
+  s2.position.set(-0.95, 0.98, 0);
+  s2.rotation.z = 0.06;
+
+  // Fairing depan (maxi: windscreen besar + body सामने)
+  const f = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), body));
+  f.position.set(0.6, 0.82, 0);
+
+  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.4), windscreen));
+  ws.position.set(0.78, 1.18, 0);
+  ws.rotation.z = 0.4;
+
+  // Mesin (maxi: mesin di bawah, terpendam)
+  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.4, 0.42), frame));
+  eng.position.set(0.05, 0.55, 0);
+
+  // CVT kotak besar (khusus maxi)
+  const cvt = add('cvt', new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.24, 0.2), frame));
+  cvt.position.set(-0.4, 0.5, 0.28);
+
+  // Knalpot pendek (maxi)
+  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.75, 14), chrome));
+  ex.rotation.z = Math.PI / 2 - 0.12;
+  ex.position.set(-0.9, 0.5, 0.24);
+
+  // Suspensi
+  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
+  fl.position.set(0.88, 0.82, 0.14);
+  fl.rotation.z = 0.3;
+
+  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
+  fr.position.set(0.88, 0.82, -0.14);
+  fr.rotation.z = 0.3;
+
+  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.35), frame));
+  sa.position.set(-0.6, 0.52, 0);
+  sa.rotation.z = -0.18;
+
+  // Setang dan lampu
+  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 12), chrome));
+  hb.rotation.x = Math.PI / 2;
+  hb.position.set(0.75, 1.14, 0);
+
+  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.36), lamp));
+  hl.position.set(0.92, 0.94, 0);
+
+  // Sync parts map ke parts key
+  const parts: BikeParts = {};
+  group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
+  if (group.parts) delete group.parts;
+
+  return { group, parts };
+}
+
+/** SPORT Bike: R15, R25, Vixion — tanki depan, fairing full, clip-on handlebar, jok nungging */
+function buildSportGeometry(bodyColor: number): BuildResult {
+  const mats = makeMaterials(bodyColor);
+  const { body, frame, chrome, lamp, windscreen } = mats;
+  const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
+  group.name = 'yamaha-sport';
+
+  const add = (key: string, mesh: THREE.Mesh) => {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    (group.parts ||= []).push({ key, mesh });
+    group.add(mesh);
+    return mesh;
+  };
+
+  const fw = createWheel(mats);
+  fw.position.set(1.15, 0.45, 0);
+  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
+  group.add(fw);
+
+  const rw = createWheel(mats);
+  rw.position.set(-1.15, 0.45, 0);
+  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
+  group.add(rw);
+
+  // Rangka trellis/perimeter (sport: lebih rendah)
+  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.18), frame));
+  spine.position.set(0, 0.74, 0);
+  spine.rotation.z = -0.04;
+
+  // Tanki besar depan (sport karakteristik)
+  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.7, 16, 24), body));
+  tank.rotation.z = Math.PI / 2;
+  tank.position.set(0.18, 1.05, 0);
+
+  // Fairing penuh depan
+  const fairing = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.48), body));
+  fairing.position.set(0.52, 0.82, 0);
+
+  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.38), windscreen));
+  ws.position.set(0.82, 1.25, 0);
+  ws.rotation.z = 0.45;
+
+  // Jok nungging (sport: rendah, satu bagian)
+  const seatMesh = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.11, 0.32), body));
+  seatMesh.position.set(-0.42, 0.96, 0);
+  seatMesh.rotation.z = -0.06;
+
+  const rearSeat = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.3), body));
+  rearSeat.position.set(-0.88, 1.04, 0);
+  rearSeat.rotation.z = 0.1;
+
+  // Mesin exposed (sport: mesin di samping bawah)
+  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.44, 0.4), frame));
+  eng.position.set(0.02, 0.58, 0);
+
+  const cyl = add('mesin', new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.26, 16), chrome));
+  cyl.rotation.z = Math.PI / 2;
+  cyl.position.set(0.22, 0.68, 0);
+
+  // Knalpot racing (sport: panjang, berbunyi)
+  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.05, 16), chrome));
+  ex.rotation.z = Math.PI / 2 - 0.18;
+  ex.position.set(-0.78, 0.45, 0.28);
+
+  const silencer = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.5, 16), body));
+  silencer.rotation.z = Math.PI / 2 - 0.18;
+  silencer.position.set(-1.08, 0.5, 0.3);
+
+  // Suspensi depan upside-down (sport)
+  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), chrome));
+  fl.position.set(0.95, 0.86, 0.16);
+  fl.rotation.z = 0.35;
+
+  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), chrome));
+  fr.position.set(0.95, 0.86, -0.16);
+  fr.rotation.z = 0.35;
+
+  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.07, 0.36), frame));
+  sa.position.set(-0.62, 0.48, 0);
+  sa.rotation.z = -0.2;
+
+  // Clip-on handlebar (sport: rendah, ke depan)
+  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 12), chrome));
+  hb.rotation.x = Math.PI / 2;
+  hb.position.set(0.82, 1.1, 0);
+
+  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.25, 0.34), lamp));
+  hl.position.set(0.94, 0.96, 0);
+
+  const parts: BikeParts = {};
+  group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
+  if (group.parts) delete group.parts;
+
+  return { group, parts };
+}
+
+/** BEBEK / Underbone: Mio, Jupiter, Vega — rangka sederhana, jok bertingkat, body ramping */
+function buildBebekGeometry(bodyColor: number): BuildResult {
+  const mats = makeMaterials(bodyColor);
+  const { body, frame, chrome, lamp, windscreen } = mats;
+  const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
+  group.name = 'yamaha-bebek';
+
+  const add = (key: string, mesh: THREE.Mesh) => {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    (group.parts ||= []).push({ key, mesh });
+    group.add(mesh);
+    return mesh;
+  };
+
+  const fw = createWheel(mats);
+  fw.position.set(1.0, 0.43, 0);
+  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
+  group.add(fw);
+
+  const rw = createWheel(mats);
+  rw.position.set(-1.0, 0.43, 0);
+  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
+  group.add(rw);
+
+  // Rangka underbone sederhana
+  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.085, 0.2), frame));
+  spine.position.set(0, 0.8, 0);
+  spine.rotation.z = -0.05;
+
+  const downTube = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.16), frame));
+  downTube.position.set(0.4, 0.6, 0);
+  downTube.rotation.z = 0.7;
+
+  // Tangki kecil / cover tengah
+  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 12, 20), body));
+  tank.rotation.z = Math.PI / 2.1;
+  tank.position.set(0.18, 0.98, 0);
+
+  // Jok bertingkat (bebek klasik)
+  const s1 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.13, 0.34), body));
+  s1.position.set(-0.5, 0.94, 0);
+  s1.rotation.z = -0.06;
+
+  const s2 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.32), body));
+  s2.position.set(-0.92, 1.02, 0);
+  s2.rotation.z = 0.08;
+
+  // Bodi kecil depan
+  const f = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4), body));
+  f.position.set(0.48, 0.78, 0);
+
+  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.34), windscreen));
+  ws.position.set(0.68, 1.12, 0);
+  ws.rotation.z = 0.4;
+
+  // Mesin sederhana
+  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.38), frame));
+  eng.position.set(0.03, 0.58, 0);
+
+  // Knalpot standar pendek
+  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.85, 14), chrome));
+  ex.rotation.z = Math.PI / 2 - 0.14;
+  ex.position.set(-0.85, 0.49, 0.26);
+
+  // Suspensi
+  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 12), chrome));
+  fl.position.set(0.85, 0.84, 0.14);
+  fl.rotation.z = 0.32;
+
+  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 12), chrome));
+  fr.position.set(0.85, 0.84, -0.14);
+  fr.rotation.z = 0.32;
+
+  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.34), frame));
+  sa.position.set(-0.58, 0.52, 0);
+  sa.rotation.z = -0.2;
+
+  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.88, 12), chrome));
+  hb.rotation.x = Math.PI / 2;
+  hb.position.set(0.78, 1.16, 0);
+
+  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.32), lamp));
+  hl.position.set(0.9, 0.98, 0);
+
+  const parts: BikeParts = {};
+  group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
+  if (group.parts) delete group.parts;
+
+  return { group, parts };
+}
+
+function buildByType(type: 'maxi' | 'sport' | 'bebek', bodyColor: number): BuildResult {
+  if (type === 'sport') return buildSportGeometry(bodyColor);
+  if (type === 'bebek') return buildBebekGeometry(bodyColor);
+  return buildMaxiGeometry(bodyColor);
+}
 
 export default function Vehicle3DViewer({
   vehicleModel,
@@ -49,392 +395,167 @@ export default function Vehicle3DViewer({
   onModelError,
 }: Vehicle3DViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const controlsRef = useRef<OrbitControls | null>(null);
-  const vehicleRef = useRef<THREE.Group | null>(null);
-  const componentRefs = useRef<Map<string, THREE.Object3D>>(new Map());
   const animationIdRef = useRef<number | null>(null);
   const isInitializedRef = useRef(false);
+  const paintRef = useRef<(() => void) | null>(null);
+  const componentsRef = useRef(components);
+  componentsRef.current = components;
 
-  const modelPath = useMemo(() => {
-    return vehicleModel && VEHICLE_MODELS[vehicleModel] ? VEHICLE_MODELS[vehicleModel] : VEHICLE_MODELS.default;
-  }, [vehicleModel]);
+  const key = (vehicleModel || '').toLowerCase();
+  const type = MODEL_TO_TYPE[key] ?? 'maxi';
+  const modelColor = MODEL_COLORS.find(([name]) => key.includes(name))?.[1] ?? 0x1e3a8a;
 
   const initScene = useCallback(() => {
     if (!containerRef.current || isInitializedRef.current) return;
 
     const container = containerRef.current;
-    const width = container.clientWidth;
-    const height = Math.max(container.clientHeight, 400);
+    const width = container.clientWidth || 600;
+    const height = Math.max(container.clientHeight || 450, 420);
 
-    // Scene
     const scene = new THREE.Scene();
-    sceneRef.current = scene;
 
-    // Camera - positioned for automotive viewing
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.set(0, 1.2, 4.5);
-    cameraRef.current = camera;
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
+    camera.position.set(2.4, 1.6, 4.0);
 
-    // Renderer with automotive-optimized settings
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: false,
     });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
-    rendererRef.current = renderer;
 
-    // Controls - OrbitControls for 3D interaction
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.enablePan = true;
     controls.enableZoom = true;
     controls.enableRotate = true;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 12;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.minPolarAngle = 0.15;
-    controls.target.set(0, 0.6, 0);
+    controls.minDistance = 2.0;
+    controls.maxDistance = 8.0;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minPolarAngle = 0.1;
+    controls.target.set(0, 0.75, 0);
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.3;
-    controlsRef.current = controls;
+    controls.autoRotateSpeed = 0.4;
 
-    // Lighting - Automotive studio lighting setup
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambientLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
 
-    // Key light - Main directional (simulating sun/studio key)
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
-    keyLight.position.set(5, 8, 5);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    keyLight.position.set(6, 9, 5);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
     keyLight.shadow.mapSize.height = 2048;
-    keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 20;
-    keyLight.shadow.camera.left = -6;
-    keyLight.shadow.camera.right = 6;
-    keyLight.shadow.camera.top = 6;
-    keyLight.shadow.camera.bottom = -6;
     keyLight.shadow.bias = -0.001;
-    keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    // Fill light - Softer, opposite side
-    const fillLight = new THREE.DirectionalLight(0x88ccff, 0.6);
-    fillLight.position.set(-4, 4, -3);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.8);
+    fillLight.position.set(-5, 4, -4);
     scene.add(fillLight);
 
-    // Rim light - Edge highlight for automotive contours
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    rimLight.position.set(0, 5, -6);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    rimLight.position.set(0, 6, -7);
     scene.add(rimLight);
 
-    // Accent lights - Cyan hologram accent
-    const accentLight1 = new THREE.PointLight(0x06b6d4, 1.5, 8);
+    const accentLight1 = new THREE.PointLight(0x38bdf8, 2.0, 7);
     accentLight1.position.set(3, 2, 3);
     scene.add(accentLight1);
 
-    const accentLight2 = new THREE.PointLight(0x22d3ee, 1, 6);
-    accentLight2.position.set(-3, 1.5, -3);
-    scene.add(accentLight2);
-
-    // Ground plane with subtle reflection
-    const groundGeometry = new THREE.PlaneGeometry(20, 20);
-    const groundMaterial = new THREE.MeshStandardMaterial({
-      color: 0x0a0f1a,
-      metalness: 0.1,
-      roughness: 0.8,
-      transparent: true,
-      opacity: 0.4,
-    });
-    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(25, 25),
+      new THREE.MeshStandardMaterial({
+        color: 0x090d16,
+        metalness: 0.15,
+        roughness: 0.75,
+        transparent: true,
+        opacity: 0.6,
+      })
+    );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.1;
+    ground.position.y = -0.05;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Gradient sky backdrop
-    const skyGeometry = new THREE.SphereGeometry(50, 32, 32);
-    const skyMaterial = new THREE.ShaderMaterial({
-      uniforms: {
-        topColor: { value: new THREE.Color(0x020617) },
-        bottomColor: { value: new THREE.Color(0x0c1a2e) },
-        offset: { value: 0.5 },
-        exponent: { value: 0.6 },
-      },
-      vertexShader: `
-        varying vec3 vWorldPosition;
-        void main() {
-          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPosition.xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 bottomColor;
-        uniform float offset;
-        uniform float exponent;
-        varying vec3 vWorldPosition;
-        void main() {
-          float h = normalize(vWorldPosition + offset).y;
-          gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
-        }
-      `,
-      side: THREE.BackSide,
-      depthWrite: false,
-    });
-    const sky = new THREE.Mesh(skyGeometry, skyMaterial);
-    scene.add(sky);
+    const { group: bikeGroup, parts } = buildByType(type, modelColor);
+    scene.add(bikeGroup);
 
-    // Vehicle group
-    const vehicleGroup = new THREE.Group();
-    vehicleGroup.name = 'vehicle-group';
-    scene.add(vehicleGroup);
-    vehicleRef.current = vehicleGroup;
+    const baseMats = new WeakMap<THREE.Mesh, THREE.Material | THREE.Material[]>();
+    Object.values(parts).flat().forEach((m) => baseMats.set(m, m.material));
 
-    // Load vehicle model
-    const loader = new GLTFLoader();
-    loader.load(
-      modelPath,
-      (gltf) => {
-        const model = gltf.scene;
-        model.traverse((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            // Enhance materials for automotive look
-            if (child.material) {
-              const materials = Array.isArray(child.material) ? child.material : [child.material];
-              materials.forEach((mat) => {
-                if (mat instanceof THREE.MeshStandardMaterial) {
-                  mat.metalness = Math.min(mat.metalness + 0.1, 1);
-                  mat.roughness = Math.max(mat.roughness - 0.05, 0);
-                }
-              });
-            }
-          }
-        });
-        // Center and scale vehicle
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const scale = 3 / maxDim;
-        model.scale.setScalar(scale);
-        model.position.sub(center.clone().multiplyScalar(scale));
-        model.position.y += 0.1;
-        vehicleGroup.add(model);
-
-        // Load components after vehicle
-        loadComponents();
-
-        onModelLoad?.();
-      },
-      undefined,
-      (error) => {
-        console.error('Failed to load vehicle model:', error);
-        onModelError?.(error instanceof Error ? error : new Error('Failed to load vehicle model'));
-        // Create fallback vehicle
-        createFallbackVehicle();
-        loadComponents();
-      }
-    );
-
-    function createFallbackVehicle() {
-      // Simple car shape as fallback
-      const carGroup = new THREE.Group();
-
-      // Body
-      const bodyGeo = new THREE.BoxGeometry(2.5, 0.8, 4.5);
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: 0x06b6d4,
-        metalness: 0.7,
-        roughness: 0.3,
-      });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.position.y = 0.4;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      carGroup.add(body);
-
-      // Cabin
-      const cabinGeo = new THREE.BoxGeometry(1.6, 0.7, 2);
-      const cabinMat = new THREE.MeshStandardMaterial({
-        color: 0x112240,
-        metalness: 0.3,
-        roughness: 0.2,
-      });
-      const cabin = new THREE.Mesh(cabinGeo, cabinMat);
-      cabin.position.y = 1.05;
-      cabin.position.z = -0.2;
-      cabin.castShadow = true;
-      carGroup.add(cabin);
-
-      // Wheels
-      const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.25, 16);
-      const wheelMat = new THREE.MeshStandardMaterial({
-        color: 0x1a1a2e,
-        metalness: 0.8,
-        roughness: 0.2,
-      });
-      const wheelPositions: [number, number, number][] = [
-        [-1.2, 0.4, 1.5],
-        [1.2, 0.4, 1.5],
-        [-1.2, 0.4, -1.5],
-        [1.2, 0.4, -1.5],
-      ];
-      wheelPositions.forEach((pos) => {
-        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(pos[0], pos[1], pos[2]);
-        wheel.castShadow = true;
-        carGroup.add(wheel);
+    const paint = () => {
+      Object.values(parts).flat().forEach((m) => {
+        const base = baseMats.get(m);
+        if (base) m.material = base;
       });
 
-      vehicleGroup.add(carGroup);
-    }
-
-    function loadComponents() {
-      const loader = new GLTFLoader();
-      components.forEach((comp) => {
-        const compPath = comp.modelPath || COMPONENT_MODELS[comp.id] || COMPONENT_MODELS.default;
-        loader.load(
-          compPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-                // Apply component color if specified
-                if (comp.color && child.material) {
-                  const materials = Array.isArray(child.material) ? child.material : [child.material];
-                  materials.forEach((mat) => {
-                    if (mat instanceof THREE.MeshStandardMaterial && comp.color) {
-                      mat.color.set(comp.color);
-                      if (mat.emissive) {
-                        mat.emissive.set(comp.color);
-                        mat.emissiveIntensity = 0.1;
-                      }
-                    }
-                  });
-                }
-              }
-            });
-
-            // Position component
-            if (comp.position) model.position.set(...comp.position);
-            if (comp.rotation) model.rotation.set(...comp.rotation);
-            if (comp.scale) model.scale.set(...comp.scale);
-
-            model.name = `component-${comp.id}`;
-            vehicleGroup.add(model);
-            componentRefs.current.set(comp.id, model);
-
-            // Add hologram outline effect
-            addHologramOutline(model, comp.id);
-          },
-          undefined,
-          (error) => {
-            console.warn(`Failed to load component ${comp.id}:`, error);
-          }
+      const painted = new Set<string>();
+      componentsRef.current.forEach((comp, i) => {
+        const keys = PART_BY_CATEGORY[comp.category];
+        if (!keys) return;
+        const color = new THREE.Color(comp.color || `#${PALETTE[i % PALETTE.length].toString(16).padStart(6, '0')}`);
+        keys.forEach((key) =>
+          (parts[key] || []).forEach((m) => {
+            if (painted.has(m.uuid)) return;
+            painted.add(m.uuid);
+            const base = baseMats.get(m);
+            const mat = base instanceof THREE.MeshStandardMaterial ? base.clone() : new THREE.MeshStandardMaterial();
+            mat.color.copy(color);
+            mat.emissive = color.clone();
+            mat.emissiveIntensity = 0.4;
+            m.material = mat;
+          })
         );
       });
-    }
+    };
+    paintRef.current = paint;
+    paint();
 
-    function addHologramOutline(object: THREE.Object3D, compId: string) {
-      object.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          const outlineMaterial = new THREE.MeshBasicMaterial({
-            color: 0x06b6d4,
-            side: THREE.BackSide,
-            transparent: true,
-            opacity: 0.3,
-            depthWrite: false,
-          });
-          const outline = child.clone();
-          outline.material = outlineMaterial;
-          outline.scale.multiplyScalar(1.02);
-          outline.name = `outline-${compId}`;
-          child.add(outline);
-        }
-      });
-    }
+    onModelLoad?.();
 
-    // Animation loop
     function animate() {
       animationIdRef.current = requestAnimationFrame(animate);
       controls.update();
-
-      // Subtle vehicle idle animation
-      if (vehicleGroup) {
-        vehicleGroup.rotation.y += 0.0002;
-        vehicleGroup.children.forEach((child) => {
-          if (child.name.startsWith('outline-') && child instanceof THREE.Mesh) {
-            child.material.opacity = 0.15 + Math.sin(Date.now() * 0.003) * 0.1;
-          }
-        });
-      }
-
-      // Animate accent lights
       const time = Date.now() * 0.001;
-      accentLight1.intensity = 1.5 + Math.sin(time * 0.7) * 0.3;
-      accentLight2.intensity = 1 + Math.cos(time * 0.5) * 0.2;
-
+      accentLight1.intensity = 1.8 + Math.sin(time * 0.8) * 0.4;
       renderer.render(scene, camera);
     }
     animate();
+    isInitializedRef.current = true;
 
-    // Handle resize
     function onResize() {
-      if (!containerRef.current || !cameraRef.current || !rendererRef.current) return;
-      const width = containerRef.current.clientWidth;
-      const height = Math.max(containerRef.current.clientHeight, 400);
-      cameraRef.current.aspect = width / height;
-      cameraRef.current.updateProjectionMatrix();
-      rendererRef.current.setSize(width, height);
+      if (!containerRef.current) return;
+      const w = containerRef.current.clientWidth || 600;
+      const h = Math.max(containerRef.current.clientHeight || 450, 420);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
     }
     window.addEventListener('resize', onResize);
 
-    // Cleanup function
     return () => {
       window.removeEventListener('resize', onResize);
-      if (animationIdRef.current) {
-        cancelAnimationFrame(animationIdRef.current);
-      }
+      if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
       controls.dispose();
       renderer.dispose();
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          if (Array.isArray(object.material)) {
-            object.material.forEach((m) => m.dispose());
-          } else {
-            object.material.dispose();
-          }
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry.dispose();
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
         }
       });
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
-      }
+      if (container) container.innerHTML = '';
       isInitializedRef.current = false;
+      paintRef.current = null;
     };
-  }, [modelPath, components, onModelLoad, onModelError]);
+  }, [type, modelColor, onModelLoad, onModelError]);
 
-  // Initialize on mount and when vehicle/model changes
   useEffect(() => {
     if (containerRef.current) {
       const cleanup = initScene();
@@ -442,102 +563,19 @@ export default function Vehicle3DViewer({
     }
   }, [initScene]);
 
-  // Update components when they change (without full re-init)
   useEffect(() => {
-    if (!vehicleRef.current || !sceneRef.current) return;
-
-    const currentIds = new Set(components.map((c) => c.id));
-    const existingIds = new Set(componentRefs.current.keys());
-
-    // Remove components no longer in list
-    existingIds.forEach((id) => {
-      if (!currentIds.has(id)) {
-        const obj = componentRefs.current.get(id);
-        if (obj) {
-          vehicleRef.current?.remove(obj);
-          obj.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              child.geometry.dispose();
-              if (Array.isArray(child.material)) {
-                child.material.forEach((m) => m.dispose());
-              } else {
-                child.material.dispose();
-              }
-            }
-          });
-          componentRefs.current.delete(id);
-        }
-      }
-    });
-
-    // Add new components
-    const loader = new GLTFLoader();
-    components.forEach((comp) => {
-      if (!componentRefs.current.has(comp.id)) {
-        const compPath = comp.modelPath || COMPONENT_MODELS[comp.id] || COMPONENT_MODELS.default;
-        loader.load(
-          compPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-                if (comp.color && child.material) {
-                  const materials = Array.isArray(child.material) ? child.material : [child.material];
-                  materials.forEach((mat) => {
-                    if (mat instanceof THREE.MeshStandardMaterial && comp.color) {
-                      mat.color.set(comp.color);
-                      if (mat.emissive) {
-                        mat.emissive.set(comp.color);
-                        mat.emissiveIntensity = 0.1;
-                      }
-                    }
-                  });
-                }
-              }
-            });
-            if (comp.position) model.position.set(...comp.position);
-            if (comp.rotation) model.rotation.set(...comp.rotation);
-            if (comp.scale) model.scale.set(...comp.scale);
-            model.name = `component-${comp.id}`;
-            vehicleRef.current?.add(model);
-            componentRefs.current.set(comp.id, model);
-
-            // Add hologram outline
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                const outlineMaterial = new THREE.MeshBasicMaterial({
-                  color: 0x06b6d4,
-                  side: THREE.BackSide,
-                  transparent: true,
-                  opacity: 0.3,
-                  depthWrite: false,
-                });
-                const outline = child.clone();
-                outline.material = outlineMaterial;
-                outline.scale.multiplyScalar(1.02);
-                outline.name = `outline-${comp.id}`;
-                child.add(outline);
-              }
-            });
-          },
-          undefined,
-          (error) => console.warn(`Failed to load component ${comp.id}:`, error)
-        );
-      }
-    });
+    paintRef.current?.();
   }, [components]);
 
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full min-h-[60vh] ${className}`}
+      className={`w-full h-full min-h-[420px] rounded-xl overflow-hidden shadow-inner ${className}`}
       role="img"
-      aria-label={`Tampilan 3D ${vehicleModel ? vehicleModel.replace(/-/g, ' ') : 'kendaraan'} dengan ${components.length} komponen`}
+      aria-label={`Tampilan 3D Motor Yamaha ${vehicleModel || 'NMAX'} (tipe ${type}) dengan ${components.length} komponen aktif`}
       tabIndex={0}
     >
-      <div className="absolute inset-0" aria-hidden="true" />
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true" />
     </div>
   );
 }

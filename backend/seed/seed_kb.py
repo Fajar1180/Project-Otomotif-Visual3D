@@ -110,7 +110,7 @@ WORKSHOPS = [
         "rating": 4.8,
     },
     {
-        "name": "Servis Mobil Terpercaya",
+        "name": "Servis Motor Yamaha Terpercaya",
         "address": "Jl. Sudirman No. 456, Bandung",
         "latitude": -6.9147,
         "longitude": 107.6051,

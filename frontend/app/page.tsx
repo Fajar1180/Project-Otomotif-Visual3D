@@ -16,7 +16,7 @@ export default function Dashboard() {
           <span className="inline-block text-xs font-medium bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full mb-4 tracking-wide uppercase">Dashboard</span>
           <h1 className="text-4xl font-bold mb-2">Selamat Datang di Otomotif AI</h1>
           <p className="text-white/70">
-            Diagnosis kendaraan bertenaga AI, kustomisasi 3D, dan pencarian bengkel
+            Diagnosis motor bertenaga AI, kustomisasi 3D, dan pencarian bengkel
           </p>
         </div>
       </div>
@@ -31,7 +31,7 @@ export default function Dashboard() {
           </div>
           <h3 className="font-bold mb-2">Diagnosis AI</h3>
           <p className="text-sm text-[var(--text-muted)] mb-4">
-            Dapatkan diagnosis instan bertenaga AI untuk masalah kendaraan Anda
+            Dapatkan diagnosis instan bertenaga AI untuk masalah motor Anda
           </p>
           <a
             href="/diagnosis"
@@ -48,9 +48,9 @@ export default function Dashboard() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M3.27 6.96L12 12.81l8.73-5.85M12 18v-5.19" />
             </svg>
           </div>
-          <h3 className="font-bold mb-2">Konfigurator 3D Kendaraan</h3>
+          <h3 className="font-bold mb-2">Konfigurator 3D Motor</h3>
           <p className="text-sm text-[var(--text-muted)] mb-4">
-            Visualisasikan dan kustomisasikan kendaraan Anda dalam 3D
+            Visualisasikan dan kustomisasikan motor Anda dalam 3D
           </p>
           <a
             href="/configurator"

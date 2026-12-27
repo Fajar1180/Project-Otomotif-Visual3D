@@ -73,9 +73,23 @@ class DiagnosisService:
             symptom_text=request.symptom_text,
             vehicle_context=vehicle_context,
             rag_context=rag_context,
+            conversation_history=request.conversation_history or [],
+            interactive=True,
         )
 
         # Step 5: coerce/validate fields
+        if not llm_result.get("is_final"):
+            # Interactive: return follow-up question instead of final diagnosis
+            return DiagnosisAnalyzeResponse(
+                diagnosis_id=None,
+                is_final=False,
+                follow_up_question=llm_result["follow_up_question"],
+                confidence_score=llm_result.get("confidence", 0.5),
+                technical_explanation="",
+                repair_steps=[],
+                alternatives=[],
+            )
+
         conclusion = llm_result.get("conclusion") or llm_result.get("diagnosis") or ""
         technical_explanation = llm_result.get("technical_explanation") or conclusion
         severity_level = self._coerce_severity(

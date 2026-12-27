@@ -82,7 +82,7 @@ export default function DiagnosisPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold">Diagnosis AI</h1>
-            <p className="text-sm text-[var(--muted-foreground)]">Deskripsikan gejala kendaraan Anda</p>
+            <p className="text-sm text-[var(--muted-foreground)]">Deskripsikan gejala motor Anda</p>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-export { useConfiguratorStore } from './store';
+export { useConfiguratorStore, motorImage, MOTOR_IMAGES } from './store';
 export { useAuthStore } from './auth';
 export { useDiagnosisStore } from './store';
 export type { Vehicle, Component, ConfiguratorState } from './store';

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
-import { useConfiguratorStore } from '@/store';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useConfiguratorStore, motorImage } from '@/store';
 import Vehicle3DViewer from '@/components/Vehicle3DViewer';
 
 interface ComponentOption {
@@ -45,6 +45,12 @@ export default function ConfiguratorPage() {
   const [isApplying, setIsApplying] = useState(false);
   const [lastApplied, setLastApplied] = useState<Date | null>(null);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
+
+  // Muat katalog Yamaha + spare part sekali saat halaman dibuka
+  useEffect(() => {
+    fetchVehicles();
+    fetchComponents();
+  }, [fetchVehicles, fetchComponents]);
 
   // Transform store vehicles to ComponentOption format
   const vehicles = useMemo(() => 
@@ -132,14 +138,14 @@ export default function ConfiguratorPage() {
     const vehicle = storeVehicles.find(v => v.id === vehicleId) || null;
     setSelectedVehicle(vehicle);
     clearComponents();
-    showToast('info', 'Kendaraan diganti, konfigurasi direset');
+    showToast('info', 'Motor diganti, konfigurasi direset');
   };
 
   // Tooltip content for complex features
   const tooltips = {
     applyConfig: 'Menerapkan semua komponen terpilih ke model 3D dan menyimpan konfigurasi ke server. Operasi ini mungkin memerlukan beberapa detik.',
     clearAll: 'Menghapus semua komponen yang dipilih dan mengembalikan ke kondisi default.',
-    vehicleSelect: 'Memilih model kendaraan dasar. Mengganti kendaraan akan mereset semua komponen yang dipilih.',
+    vehicleSelect: 'Memilih model motor dasar. Mengganti motor akan mereset semua komponen yang dipilih.',
     componentPanel: 'Panel komponen yang bisa discroll. Gunakan filter kategori dan pencarian untuk menemukan komponen.',
     totalPrice: 'Total harga estimasi dari semua komponen yang dipilih. Harga tidak termasuk biaya pemasangan.',
     lastApplied: 'Waktu terakhir konfigurasi berhasil diterapkan ke server.',
@@ -195,7 +201,7 @@ export default function ConfiguratorPage() {
             {loading && (
               <div className="info-message flex items-center gap-2">
                 <div className="spinner spinner-sm flex-shrink-0" aria-hidden="true" />
-                <span>Memuat data kendaraan dan komponen...</span>
+                <span>Memuat data motor dan komponen...</span>
               </div>
             )}
             {error && (
@@ -229,7 +235,7 @@ export default function ConfiguratorPage() {
             aria-labelledby="canvas-title"
           >
             <div className="relative">
-              <h2 id="canvas-title" className="sr-only">Tampilan 3D Kendaraan</h2>
+              <h2 id="canvas-title" className="sr-only">Tampilan 3D Motor</h2>
               <div className="canvas-3d glass-panel hologram-glow relative">
                 <Vehicle3DViewer
                   vehicleModel={selectedVehicle?.model}
@@ -327,15 +333,22 @@ export default function ConfiguratorPage() {
                   disabled={loading}
                   aria-describedby="vehicle-select-help"
                 >
-                  <option value="">Pilih model kendaraan...</option>
+                  <option value="">Pilih model motor...</option>
                   {vehicles.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name} ({v.model})
                     </option>
                   ))}
                 </select>
+                {selectedVehicle && (
+                  <img
+                    src={motorImage(selectedVehicle.model)}
+                    alt={`Yamaha ${selectedVehicle.model}`}
+                    className="mt-3 w-full h-32 object-cover rounded-lg border border-[var(--border)]"
+                  />
+                )}
                 <p id="vehicle-select-help" className="text-xs text-[var(--text-muted)] mt-1">
-                  Memilih kendaraan baru akan mereset konfigurasi komponen
+                  Memilih motor baru akan mereset konfigurasi komponen
                 </p>
               </div>
 
@@ -597,8 +610,8 @@ export default function ConfiguratorPage() {
                   <svg className="w-16 h-16 mx-auto text-[var(--text-muted)] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 12h16M8 12l-5.5-5.5a2 2 0 010-2.828l8.485-8.485a2 2 0 012.828 0l5.5 5.5M8 12l5.5 5.5a2 2 0 002.828 0l8.485-8.485a2 2 0 000-2.828L13.5 3.5M8 12V4" />
                   </svg>
-                  <p className="text-[var(--text-secondary)] mb-1">Pilih model kendaraan untuk memulai</p>
-                  <p className="text-xs text-[var(--text-muted)]">Konfigurasi komponen akan tersedia setelah kendaraan dipilih</p>
+                  <p className="text-[var(--text-secondary)] mb-1">Pilih model motor untuk memulai</p>
+                  <p className="text-xs text-[var(--text-muted)]">Konfigurasi komponen akan tersedia setelah motor dipilih</p>
                 </div>
               )}
             </div>

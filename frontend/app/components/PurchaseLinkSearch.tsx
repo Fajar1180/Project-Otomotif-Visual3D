@@ -75,7 +75,7 @@ export function PurchaseLinkSearch({
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <h2 className="font-bold text-lg">Link Pembelian Suku Cadang</h2>
         <p className="text-sm text-[var(--muted-foreground)]">
-          Cari suku cadang berdasarkan kata kunci (nama sparepart, model kendaraan,
+          Cari suku cadang berdasarkan kata kunci (nama sparepart, model motor,
           brand) via platform gratis. Estimasi harga & ketersediaan dari data DB.
         </p>
       </div>

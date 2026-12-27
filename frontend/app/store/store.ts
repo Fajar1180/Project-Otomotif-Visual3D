@@ -69,6 +69,24 @@ export interface ConfiguratorState {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
+// Foto motor Yamaha (frontend/public/images/motor) — dipakai di pemilih model
+export const MOTOR_IMAGES: Array<[string, string]> = [
+  ['nmax', '/images/motor/yamaha-nmax.jpg'],
+  ['aerox', '/images/motor/yamaha-aerox.jpg'],
+  ['mio', '/images/motor/yamaha-mio.jpg'],
+  ['xmax', '/images/motor/yamaha-xmax.jpg'],
+  ['r15', '/images/motor/yamaha-r15.jpg'],
+  ['r25', '/images/motor/yamaha-r25.jpg'],
+  ['vixion', '/images/motor/yamaha-vixion.jpg'],
+  ['jupiter', '/images/motor/yamaha-jupiter-z1.jpg'],
+  ['vega', '/images/motor/yamaha-vega-force.jpg'],
+];
+
+export function motorImage(model?: string | null): string {
+  const key = (model || '').toLowerCase();
+  return MOTOR_IMAGES.find(([name]) => key.includes(name))?.[1] ?? MOTOR_IMAGES[0][1];
+}
+
 export const useConfiguratorStore = create<ConfiguratorState>()(
   persist(
     (set, get) => ({
@@ -142,10 +160,21 @@ export const useConfiguratorStore = create<ConfiguratorState>()(
       fetchVehicles: async () => {
         set({ loading: true, error: null });
         try {
-          const res = await fetch(`${BASE_URL}/api/vehicles`);
-          if (!res.ok) throw new Error('Gagal memuat daftar kendaraan');
+          const res = await fetch(`${BASE_URL}/api/v1/vehicles?brand=Yamaha&limit=100`);
+          if (!res.ok) throw new Error('Gagal memuat daftar motor');
           const data = await res.json();
-          set({ vehicles: data.vehicles || data, loading: false });
+          const rows = data.data || data.vehicles || [];
+          set({
+            vehicles: rows.map((v: Record<string, any>) => ({
+              id: v.id,
+              name: v.brand ? `${v.brand} ${v.model}` : v.name,
+              model: v.model,
+              year: v.year_end ?? v.year_start ?? v.year ?? 0,
+              basePrice: v.basePrice ?? 0,
+              thumbnail: motorImage(v.model),
+            })),
+            loading: false,
+          });
         } catch (err) {
           set({ error: err instanceof Error ? err.message : 'Terjadi kesalahan', loading: false });
         }
@@ -154,10 +183,17 @@ export const useConfiguratorStore = create<ConfiguratorState>()(
       fetchComponents: async () => {
         set({ loading: true, error: null });
         try {
-          const res = await fetch(`${BASE_URL}/api/components`);
+          const res = await fetch(`${BASE_URL}/api/components?limit=100`);
           if (!res.ok) throw new Error('Gagal memuat daftar komponen');
           const data = await res.json();
-          set({ components: data.components || data, loading: false });
+          const rows = data.data || data.components || [];
+          set({
+            components: rows.map((c: Record<string, any>) => ({
+              ...c,
+              inStock: c.inStock ?? c.in_stock ?? true,
+            })),
+            loading: false,
+          });
         } catch (err) {
           set({ error: err instanceof Error ? err.message : 'Terjadi kesalahan', loading: false });
         }

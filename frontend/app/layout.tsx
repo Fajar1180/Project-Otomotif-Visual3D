@@ -19,11 +19,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Otomotif AI - Diagnosis & 3D Konfigurator Kendaraan',
+    default: 'Otomotif AI - Diagnosis & 3D Konfigurator Motor',
     template: '%s | Otomotif AI',
   },
-  description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi kendaraan. Deteksi kerusakan, konfigurasi komponen premium, dan temukan bengkel terdekat.',
-  keywords: ['otomotif', 'diagnosis', 'AI', '3D konfigurator', 'kendaraan', 'mobil', 'upgrade', 'bengkel'],
+  description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi motor. Deteksi kerusakan, konfigurasi komponen premium, dan temukan bengkel terdekat.',
+  keywords: ['otomotif', 'diagnosis', 'AI', '3D konfigurator', 'motor yamaha', 'upgrade', 'bengkel'],
   authors: [{ name: 'Otomotif AI Team' }],
   creator: 'Otomotif AI',
   publisher: 'Otomotif AI',
@@ -33,8 +33,8 @@ export const metadata: Metadata = {
     locale: 'id_ID',
     url: 'https://otomotif-ai.vercel.app',
     siteName: 'Otomotif AI',
-    title: 'Otomotif AI - Diagnosis & 3D Konfigurator Kendaraan',
-    description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi kendaraan.',
+    title: 'Otomotif AI - Diagnosis & 3D Konfigurator Motor',
+    description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi motor.',
     images: [
       {
         url: '/og-image.png',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Otomotif AI',
-    description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi kendaraan.',
+    description: 'Platform diagnosis AI dan visualisasi 3D untuk personalisasi motor.',
     images: ['/og-image.png'],
   },
   icons: {
