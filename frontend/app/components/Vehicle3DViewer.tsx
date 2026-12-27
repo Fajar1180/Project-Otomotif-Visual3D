@@ -95,6 +95,21 @@ function createWheel(mats: ReturnType<typeof makeMaterials>) {
 
 type BuildResult = { group: THREE.Group; parts: BikeParts };
 
+/**
+ * Pindahkan roda (yang masih punya posisi grup) ke `parts` tanpa memindahkan
+ * mesh-nya — `group.add(mesh)` saat traverse akan memutasi children dan
+ * menghapus transform posisi roda.
+ */
+function mountWheel(group: THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> }, wheel: THREE.Group, key: string) {
+  wheel.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    c.castShadow = true;
+    c.receiveShadow = true;
+    (group.parts ||= []).push({ key, mesh: c });
+  });
+  group.add(wheel);
+}
+
 /** MAXI Scooter: NMAX, Aerox, XMAX — body gambot, deck rata, CVT terlihat, windscreen tinggi */
 function buildMaxiGeometry(bodyColor: number): BuildResult {
   const mats = makeMaterials(bodyColor);
@@ -113,13 +128,11 @@ function buildMaxiGeometry(bodyColor: number): BuildResult {
   // Roda
   const fw = createWheel(mats);
   fw.position.set(1.05, 0.42, 0);
-  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
-  group.add(fw);
+  mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
   rw.position.set(-1.05, 0.42, 0);
-  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
-  group.add(rw);
+  mountWheel(group, rw, 'ban-belakang');
 
   // Rangka underbone + deck
   const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.2), frame));
@@ -209,13 +222,11 @@ function buildSportGeometry(bodyColor: number): BuildResult {
 
   const fw = createWheel(mats);
   fw.position.set(1.15, 0.45, 0);
-  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
-  group.add(fw);
+  mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
   rw.position.set(-1.15, 0.45, 0);
-  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
-  group.add(rw);
+  mountWheel(group, rw, 'ban-belakang');
 
   // Rangka trellis/perimeter (sport: lebih rendah)
   const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.18), frame));
@@ -306,13 +317,11 @@ function buildBebekGeometry(bodyColor: number): BuildResult {
 
   const fw = createWheel(mats);
   fw.position.set(1.0, 0.43, 0);
-  fw.traverse((c) => c instanceof THREE.Mesh && add('ban-depan', c));
-  group.add(fw);
+  mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
   rw.position.set(-1.0, 0.43, 0);
-  rw.traverse((c) => c instanceof THREE.Mesh && add('ban-belakang', c));
-  group.add(rw);
+  mountWheel(group, rw, 'ban-belakang');
 
   // Rangka underbone sederhana
   const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.085, 0.2), frame));
@@ -402,7 +411,7 @@ export default function Vehicle3DViewer({
   componentsRef.current = components;
 
   const key = (vehicleModel || '').toLowerCase();
-  const type = MODEL_TO_TYPE[key] ?? 'maxi';
+  const type = MODEL_TO_TYPE[Object.keys(MODEL_TO_TYPE).find((k) => key.includes(k)) ?? ''] ?? 'maxi';
   const modelColor = MODEL_COLORS.find(([name]) => key.includes(name))?.[1] ?? 0x1e3a8a;
 
   const initScene = useCallback(() => {

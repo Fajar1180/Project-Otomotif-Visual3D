@@ -10,8 +10,10 @@
     - **MAXI** (NMAX, Aerox, XMAX): body gambot, deck rata, windscreen tinggi
     - **SPORT** (R15, R25, Vixion): tanki depan, fairing full, clip-on handlebar
     - **BEBEK/UNDERBONE** (Jupiter, Vega, Mio): rangka sederhana, jok bertingkat
-- [x] MODEL_TO_TYPE memetakan model ke tipe geometri
+- [x] MODEL_TO_TYPE memetakan model ke tipe geometri (Aerox/NMAX→maxi, R15/R25/Vixion→sport, Mio/Jupiter/Vega→bebek)
 - [x] `npm run build` berhasil (Turbopack + TypeScript lulus)
+- [x] Crash `traverse` undefined diperbaiki dengan helper `mountWheel()` (hindari mutate `group.children` saat `.traverse`)
+- [x] Model 3D diverifikasi via browser untuk Aerox (maxi), R15 (sport), Jupiter (bebek) — dua roda, bodi, ground plane, bayangan, CSS animasi
 
 ## 3. Issue #41: Diagnosa AI Interaktif ✅ SELESAI
 - [x] `backend/app/services/llm.py` — mode interaktif dengan `CONFIDENCE_THRESHOLD`, `follow_up_question`, `is_final`
@@ -24,7 +26,9 @@
 
 ## 5. Issue #43: Live Workshop Finder ✅ SELESAI
 - [x] `frontend/app/workshops/page.tsx` — Geolocation API, lat/lng ke `/api/v1/workshops/nearby`, Opnavi static map + link peta
+- [x] Fallback koordinaat Jakarta (`-6.2000, 106.8167`) jika geolocation tidak tersedia/ditolak — demo langsung menampilkan 5 bengkel Yamaha terdekat tanpa izin lokasi
 - [x] `backend/app/routes/workshops.py` — sudah support lat/lng, radius, haversine distance
 
 ---
 *Status: ALL DONE — Ready for verification*
+*Terakhir diverifikasi: build frontend exit 0, container otomotif_ai_frontend jalan (ready 918ms), pytest backend 45 passed, konfigurator + workshops halaman render tanpa crash.*

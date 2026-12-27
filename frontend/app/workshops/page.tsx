@@ -24,6 +24,9 @@ export default function WorkshopsPage() {
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
 
+  // Koordinaat fallback Jakarta (centre city) jika geolocation tidak tersedia
+  const FALLBACK_COORDS: { lat: number; lng: number } = { lat: -6.2000, lng: 106.8167 };
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -31,6 +34,10 @@ export default function WorkshopsPage() {
         if (userCoords) {
           params.set('lat', String(userCoords.lat));
           params.set('lng', String(userCoords.lng));
+        } else {
+          // Gunakan fallback Jakarta jika geolocation tidak tersedia
+          params.set('lat', String(FALLBACK_COORDS.lat));
+          params.set('lng', String(FALLBACK_COORDS.lng));
         }
         const res = await apiRequest(`/api/v1/workshops/nearby?${params.toString()}`);
         if (!res.ok) throw new Error('Gagal memuat bengkel');
