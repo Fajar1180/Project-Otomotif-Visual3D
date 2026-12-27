@@ -68,7 +68,7 @@ type BikeParts = Record<string, THREE.Mesh[]>;
 /** Material bawaan konsisten untuk semua tipe motor */
 function makeMaterials(bodyColor: number) {
   return {
-    body: new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.7, roughness: 0.28 }),
+    body: new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.6, roughness: 0.3 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.3 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.15 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.1, roughness: 0.85 }),
@@ -78,27 +78,64 @@ function makeMaterials(bodyColor: number) {
   };
 }
 
+/** Roda lengkap dengan band (fender), disc rem, dan axle */
 function createWheel(mats: ReturnType<typeof makeMaterials>) {
   const wheelGroup = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.13, 16, 40), mats.tire);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 12, 32), mats.chrome);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.2, 16), mats.frame);
+
+  // Ban luar
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.14, 16, 40), mats.tire);
+  tire.rotation.x = Math.PI / 2;
+  wheelGroup.add(tire);
+
+  // Velg dalam
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.04, 12, 32), mats.chrome);
+  rim.rotation.x = Math.PI / 2;
+  wheelGroup.add(rim);
+
+  // Hub
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 16), mats.frame);
   hub.rotation.x = Math.PI / 2;
-  wheelGroup.add(tire, rim, hub);
-  for (let i = 0; i < 5; i++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 0.03), mats.chrome);
-    spoke.rotation.z = (i * Math.PI * 2) / 5;
+  wheelGroup.add(hub);
+
+  // Spoke
+  for (let i = 0; i < 6; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.025, 0.025), mats.chrome);
+    spoke.rotation.x = Math.PI / 2;
+    spoke.rotation.z = (i * Math.PI * 2) / 6;
     wheelGroup.add(spoke);
   }
+
+  // Disc rem depan (di sisi dalam)
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 24), mats.chrome);
+  disc.rotation.x = Math.PI / 2;
+  disc.position.z = 0.11;
+  wheelGroup.add(disc);
+
+  // Axle (sumbu roda)
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 12), mats.chrome);
+  axle.rotation.x = Math.PI / 2;
+  wheelGroup.add(axle);
+
   return wheelGroup;
+}
+
+/** Fender (penutup roda) sederhana */
+function createFender(mats: ReturnType<typeof makeMaterials>, rear = false) {
+  const fender = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.28, 0.16, 16, 1, true, 0, Math.PI),
+    mats.body
+  );
+  fender.rotation.x = Math.PI / 2;
+  if (rear) fender.position.z = -0.28; // fender belakang lebih ke bawah
+  return fender;
 }
 
 type BuildResult = { group: THREE.Group; parts: BikeParts };
 
 /**
- * Pindahkan roda (yang masih punya posisi grup) ke `parts` tanpa memindahkan
- * mesh-nya — `group.add(mesh)` saat traverse akan memutasi children dan
- * menghapus transform posisi roda.
+ * Pindahkan mesh roda ke `parts` tanpa memutasi `group.children` saat `.traverse()`.
+ * `group.add(mesh)` di dalam traverse akan memicu `removeFromParent` → menggeser array
+ * children → traversal berikutnya membaca `undefined` → crash `traverse undefined`.
  */
 function mountWheel(group: THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> }, wheel: THREE.Group, key: string) {
   wheel.traverse((c) => {
@@ -110,6 +147,19 @@ function mountWheel(group: THREE.Group & { parts?: Array<{ key: string; mesh: TH
   group.add(wheel);
 }
 
+/** Helper: tambah mesh ke group + parts, cast/receive shadow */
+function addMesh(
+  group: THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> },
+  key: string,
+  mesh: THREE.Mesh
+) {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  (group.parts ||= []).push({ key, mesh });
+  group.add(mesh);
+  return mesh;
+}
+
 /** MAXI Scooter: NMAX, Aerox, XMAX — body gambot, deck rata, CVT terlihat, windscreen tinggi */
 function buildMaxiGeometry(bodyColor: number): BuildResult {
   const mats = makeMaterials(bodyColor);
@@ -117,87 +167,86 @@ function buildMaxiGeometry(bodyColor: number): BuildResult {
   const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
   group.name = 'yamaha-maxi';
 
-  const add = (key: string, mesh: THREE.Mesh) => {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    (group.parts ||= []).push({ key, mesh });
-    group.add(mesh);
-    return mesh;
-  };
-
   // Roda
   const fw = createWheel(mats);
-  fw.position.set(1.05, 0.42, 0);
+  fw.position.set(1.05, 0.44, 0);
   mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
-  rw.position.set(-1.05, 0.42, 0);
+  rw.position.set(-1.05, 0.44, 0);
   mountWheel(group, rw, 'ban-belakang');
 
-  // Rangka underbone + deck
-  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.2), frame));
-  spine.position.set(0, 0.78, 0);
+  // Fender
+  const ff = addMesh(group, 'bodi', createFender(mats, false));
+  ff.position.set(0.95, 0.58, 0.12);
+  ff.rotation.z = 0.15;
 
-  const deck = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), body));
-  deck.position.set(-0.15, 0.48, 0);
+  const fr = addMesh(group, 'bodi', createFender(mats, true));
+  fr.position.set(-0.95, 0.58, -0.24);
+
+  // Rangka underbone + deck
+  const spine = addMesh(group, 'rangka', new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.22), frame));
+  spine.position.set(0, 0.8, 0);
+
+  const deck = addMesh(group, 'bodi', new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.55), body));
+  deck.position.set(-0.1, 0.5, 0);
 
   // Tangki / cover tengah (maxi: bodi melengkung)
-  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.65, 16, 24), body));
+  const tank = addMesh(group, 'tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.7, 18, 26), body));
   tank.rotation.z = Math.PI / 2;
-  tank.position.set(0.2, 0.95, 0);
+  tank.position.set(0.22, 0.98, 0);
 
-  // Jok
-  const s1 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.13, 0.36), body));
-  s1.position.set(-0.5, 0.9, 0);
+  // Jok (dua tingkat: pengemudi + penumpang)
+  const s1 = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.38), body));
+  s1.position.set(-0.5, 0.94, 0);
   s1.rotation.z = -0.04;
 
-  const s2 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.34), body));
-  s2.position.set(-0.95, 0.98, 0);
+  const s2 = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.36), body));
+  s2.position.set(-0.98, 1.0, 0);
   s2.rotation.z = 0.06;
 
-  // Fairing depan (maxi: windscreen besar + body सामने)
-  const f = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.5), body));
-  f.position.set(0.6, 0.82, 0);
+  // Fairing depan + windscreen
+  const f = addMesh(group, 'fairing', new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.52), body));
+  f.position.set(0.62, 0.84, 0);
 
-  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.4), windscreen));
-  ws.position.set(0.78, 1.18, 0);
+  const ws = addMesh(group, 'bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.42), windscreen));
+  ws.position.set(0.8, 1.2, 0);
   ws.rotation.z = 0.4;
 
-  // Mesin (maxi: mesin di bawah, terpendam)
-  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.4, 0.42), frame));
-  eng.position.set(0.05, 0.55, 0);
+  // Mesin di bawah (maxi: mesin terpendam)
+  const eng = addMesh(group, 'mesin', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.42, 0.45), frame));
+  eng.position.set(0.05, 0.58, 0);
 
   // CVT kotak besar (khusus maxi)
-  const cvt = add('cvt', new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.24, 0.2), frame));
-  cvt.position.set(-0.4, 0.5, 0.28);
+  const cvt = addMesh(group, 'cvt', new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.22), frame));
+  cvt.position.set(-0.45, 0.52, 0.3);
 
   // Knalpot pendek (maxi)
-  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.75, 14), chrome));
+  const ex = addMesh(group, 'knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 16), chrome));
   ex.rotation.z = Math.PI / 2 - 0.12;
-  ex.position.set(-0.9, 0.5, 0.24);
+  ex.position.set(-0.92, 0.5, 0.26);
 
-  // Suspensi
-  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
-  fl.position.set(0.88, 0.82, 0.14);
+  // Suspensi depan (teleskopik)
+  const fl = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), chrome));
+  fl.position.set(0.9, 0.84, 0.14);
   fl.rotation.z = 0.3;
 
-  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
-  fr.position.set(0.88, 0.82, -0.14);
-  fr.rotation.z = 0.3;
+  const frkR = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), chrome));
+  frkR.position.set(0.9, 0.84, -0.14);
+  frkR.rotation.z = 0.3;
 
-  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.35), frame));
-  sa.position.set(-0.6, 0.52, 0);
+  const sa = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.07, 0.38), frame));
+  sa.position.set(-0.62, 0.54, 0);
   sa.rotation.z = -0.18;
 
   // Setang dan lampu
-  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 12), chrome));
+  const hb = addMesh(group, 'lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 12), chrome));
   hb.rotation.x = Math.PI / 2;
-  hb.position.set(0.75, 1.14, 0);
+  hb.position.set(0.76, 1.18, 0);
 
-  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.36), lamp));
-  hl.position.set(0.92, 0.94, 0);
+  const hl = addMesh(group, 'lampu', new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.38), lamp));
+  hl.position.set(0.96, 0.98, 0);
 
-  // Sync parts map ke parts key
   const parts: BikeParts = {};
   group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
   if (group.parts) delete group.parts;
@@ -212,86 +261,86 @@ function buildSportGeometry(bodyColor: number): BuildResult {
   const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
   group.name = 'yamaha-sport';
 
-  const add = (key: string, mesh: THREE.Mesh) => {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    (group.parts ||= []).push({ key, mesh });
-    group.add(mesh);
-    return mesh;
-  };
-
   const fw = createWheel(mats);
-  fw.position.set(1.15, 0.45, 0);
+  fw.position.set(1.2, 0.46, 0);
   mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
-  rw.position.set(-1.15, 0.45, 0);
+  rw.position.set(-1.2, 0.46, 0);
   mountWheel(group, rw, 'ban-belakang');
 
+  // Fender
+  const ff = addMesh(group, 'bodi', createFender(mats, false));
+  ff.position.set(1.1, 0.6, 0.14);
+  ff.rotation.z = 0.2;
+
+  const fr = addMesh(group, 'bodi', createFender(mats, true));
+  fr.position.set(-1.1, 0.6, -0.26);
+
   // Rangka trellis/perimeter (sport: lebih rendah)
-  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.18), frame));
-  spine.position.set(0, 0.74, 0);
+  const spine = addMesh(group, 'rangka', new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.2), frame));
+  spine.position.set(0, 0.76, 0);
   spine.rotation.z = -0.04;
 
   // Tanki besar depan (sport karakteristik)
-  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.7, 16, 24), body));
+  const tank = addMesh(group, 'tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.75, 18, 26), body));
   tank.rotation.z = Math.PI / 2;
-  tank.position.set(0.18, 1.05, 0);
+  tank.position.set(0.2, 1.08, 0);
 
   // Fairing penuh depan
-  const fairing = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.48), body));
-  fairing.position.set(0.52, 0.82, 0);
+  const fairing = addMesh(group, 'fairing', new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.6, 0.5), body));
+  fairing.position.set(0.56, 0.84, 0);
 
-  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.38), windscreen));
-  ws.position.set(0.82, 1.25, 0);
+  const ws = addMesh(group, 'bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.35, 0.4), windscreen));
+  ws.position.set(0.88, 1.28, 0);
   ws.rotation.z = 0.45;
 
-  // Jok nungging (sport: rendah, satu bagian)
-  const seatMesh = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.11, 0.32), body));
-  seatMesh.position.set(-0.42, 0.96, 0);
+  // Jok nungging (sport: rendah, satu bagian + rear hump)
+  const seatMesh = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.12, 0.34), body));
+  seatMesh.position.set(-0.45, 0.98, 0);
   seatMesh.rotation.z = -0.06;
 
-  const rearSeat = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.3), body));
-  rearSeat.position.set(-0.88, 1.04, 0);
+  const rearSeat = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.11, 0.32), body));
+  rearSeat.position.set(-0.95, 1.08, 0);
   rearSeat.rotation.z = 0.1;
 
   // Mesin exposed (sport: mesin di samping bawah)
-  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.44, 0.4), frame));
-  eng.position.set(0.02, 0.58, 0);
+  const eng = addMesh(group, 'mesin', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.46, 0.42), frame));
+  eng.position.set(0.02, 0.6, 0);
 
-  const cyl = add('mesin', new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.26, 16), chrome));
+  const cyl = addMesh(group, 'mesin', new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.3, 16), chrome));
   cyl.rotation.z = Math.PI / 2;
-  cyl.position.set(0.22, 0.68, 0);
+  cyl.position.set(0.24, 0.7, 0);
 
   // Knalpot racing (sport: panjang, berbunyi)
-  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.05, 16), chrome));
+  const ex = addMesh(group, 'knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 18), chrome));
   ex.rotation.z = Math.PI / 2 - 0.18;
-  ex.position.set(-0.78, 0.45, 0.28);
+  ex.position.set(-0.8, 0.46, 0.3);
 
-  const silencer = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.5, 16), body));
+  const silencer = addMesh(group, 'knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.55, 18), body));
   silencer.rotation.z = Math.PI / 2 - 0.18;
-  silencer.position.set(-1.08, 0.5, 0.3);
+  silencer.position.set(-1.12, 0.52, 0.32);
 
   // Suspensi depan upside-down (sport)
-  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), chrome));
-  fl.position.set(0.95, 0.86, 0.16);
+  const fl = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 12), chrome));
+  fl.position.set(1.0, 0.88, 0.16);
   fl.rotation.z = 0.35;
 
-  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 12), chrome));
-  fr.position.set(0.95, 0.86, -0.16);
-  fr.rotation.z = 0.35;
+  const frkR = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 12), chrome));
+  frkR.position.set(1.0, 0.88, -0.16);
+  frkR.rotation.z = 0.35;
 
-  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.07, 0.36), frame));
-  sa.position.set(-0.62, 0.48, 0);
+  const sa = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.38), frame));
+  sa.position.set(-0.66, 0.5, 0);
   sa.rotation.z = -0.2;
 
   // Clip-on handlebar (sport: rendah, ke depan)
-  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 12), chrome));
+  const hb = addMesh(group, 'lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 12), chrome));
   hb.rotation.x = Math.PI / 2;
-  hb.position.set(0.82, 1.1, 0);
+  hb.position.set(0.86, 1.12, 0);
 
-  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.25, 0.34), lamp));
-  hl.position.set(0.94, 0.96, 0);
+  const hl = addMesh(group, 'lampu', new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.36), lamp));
+  hl.position.set(0.98, 0.98, 0);
 
   const parts: BikeParts = {};
   group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
@@ -307,81 +356,81 @@ function buildBebekGeometry(bodyColor: number): BuildResult {
   const group = new THREE.Group() as THREE.Group & { parts?: Array<{ key: string; mesh: THREE.Mesh }> };
   group.name = 'yamaha-bebek';
 
-  const add = (key: string, mesh: THREE.Mesh) => {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    (group.parts ||= []).push({ key, mesh });
-    group.add(mesh);
-    return mesh;
-  };
-
   const fw = createWheel(mats);
-  fw.position.set(1.0, 0.43, 0);
+  fw.position.set(1.05, 0.45, 0);
   mountWheel(group, fw, 'ban-depan');
 
   const rw = createWheel(mats);
-  rw.position.set(-1.0, 0.43, 0);
+  rw.position.set(-1.05, 0.45, 0);
   mountWheel(group, rw, 'ban-belakang');
 
+  // Fender
+  const ff = addMesh(group, 'bodi', createFender(mats, false));
+  ff.position.set(0.95, 0.59, 0.13);
+  ff.rotation.z = 0.18;
+
+  const fr = addMesh(group, 'bodi', createFender(mats, true));
+  fr.position.set(-0.95, 0.59, -0.25);
+
   // Rangka underbone sederhana
-  const spine = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.085, 0.2), frame));
-  spine.position.set(0, 0.8, 0);
+  const spine = addMesh(group, 'rangka', new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.22), frame));
+  spine.position.set(0, 0.82, 0);
   spine.rotation.z = -0.05;
 
-  const downTube = add('rangka', new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.16), frame));
-  downTube.position.set(0.4, 0.6, 0);
+  const downTube = addMesh(group, 'rangka', new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.18), frame));
+  downTube.position.set(0.42, 0.62, 0);
   downTube.rotation.z = 0.7;
 
   // Tangki kecil / cover tengah
-  const tank = add('tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 12, 20), body));
+  const tank = addMesh(group, 'tangki', new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.6, 14, 22), body));
   tank.rotation.z = Math.PI / 2.1;
-  tank.position.set(0.18, 0.98, 0);
+  tank.position.set(0.2, 1.0, 0);
 
   // Jok bertingkat (bebek klasik)
-  const s1 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.13, 0.34), body));
-  s1.position.set(-0.5, 0.94, 0);
+  const s1 = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.14, 0.36), body));
+  s1.position.set(-0.52, 0.96, 0);
   s1.rotation.z = -0.06;
 
-  const s2 = add('jok', new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.32), body));
-  s2.position.set(-0.92, 1.02, 0);
+  const s2 = addMesh(group, 'jok', new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), body));
+  s2.position.set(-0.96, 1.04, 0);
   s2.rotation.z = 0.08;
 
   // Bodi kecil depan
-  const f = add('fairing', new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4), body));
-  f.position.set(0.48, 0.78, 0);
+  const f = addMesh(group, 'fairing', new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.42), body));
+  f.position.set(0.52, 0.8, 0);
 
-  const ws = add('bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.34), windscreen));
-  ws.position.set(0.68, 1.12, 0);
+  const ws = addMesh(group, 'bodi', new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.36), windscreen));
+  ws.position.set(0.72, 1.14, 0);
   ws.rotation.z = 0.4;
 
   // Mesin sederhana
-  const eng = add('mesin', new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.38), frame));
-  eng.position.set(0.03, 0.58, 0);
+  const eng = addMesh(group, 'mesin', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.44, 0.4), frame));
+  eng.position.set(0.03, 0.6, 0);
 
   // Knalpot standar pendek
-  const ex = add('knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.85, 14), chrome));
+  const ex = addMesh(group, 'knalpot', new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.9, 16), chrome));
   ex.rotation.z = Math.PI / 2 - 0.14;
-  ex.position.set(-0.85, 0.49, 0.26);
+  ex.position.set(-0.88, 0.5, 0.28);
 
   // Suspensi
-  const fl = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 12), chrome));
-  fl.position.set(0.85, 0.84, 0.14);
+  const fl = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
+  fl.position.set(0.88, 0.86, 0.14);
   fl.rotation.z = 0.32;
 
-  const fr = add('suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 12), chrome));
-  fr.position.set(0.85, 0.84, -0.14);
-  fr.rotation.z = 0.32;
+  const frkR = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.05, 12), chrome));
+  frkR.position.set(0.88, 0.86, -0.14);
+  frkR.rotation.z = 0.32;
 
-  const sa = add('suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.34), frame));
-  sa.position.set(-0.58, 0.52, 0);
+  const sa = addMesh(group, 'suspensi', new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.36), frame));
+  sa.position.set(-0.62, 0.54, 0);
   sa.rotation.z = -0.2;
 
-  const hb = add('lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.88, 12), chrome));
+  const hb = addMesh(group, 'lampu', new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.92, 12), chrome));
   hb.rotation.x = Math.PI / 2;
-  hb.position.set(0.78, 1.16, 0);
+  hb.position.set(0.82, 1.18, 0);
 
-  const hl = add('lampu', new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.32), lamp));
-  hl.position.set(0.9, 0.98, 0);
+  const hl = addMesh(group, 'lampu', new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.26, 0.34), lamp));
+  hl.position.set(0.94, 1.0, 0);
 
   const parts: BikeParts = {};
   group.parts?.forEach(({ key, mesh }) => (parts[key] ||= []).push(mesh));
@@ -424,7 +473,7 @@ export default function Vehicle3DViewer({
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
-    camera.position.set(2.4, 1.6, 4.0);
+    camera.position.set(2.6, 1.7, 4.2);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -552,6 +601,8 @@ export default function Vehicle3DViewer({
       if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
       controls.dispose();
       renderer.dispose();
+      // Hapus elemen canvas secara spesifik (bukan innerHTML yang berisi konten container lain)
+      renderer.domElement.remove();
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
@@ -559,7 +610,6 @@ export default function Vehicle3DViewer({
           else obj.material.dispose();
         }
       });
-      if (container) container.innerHTML = '';
       isInitializedRef.current = false;
       paintRef.current = null;
     };
