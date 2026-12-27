@@ -471,6 +471,11 @@ export default function Vehicle3DViewer({
     const height = Math.max(container.clientHeight || 450, 420);
 
     const scene = new THREE.Scene();
+    
+    // Warna background dinamis sesuai tema model
+    const themeColor = new THREE.Color(modelColor).lerp(new THREE.Color(0x0f172a), 0.85);
+    scene.background = themeColor;
+    scene.fog = new THREE.Fog(themeColor, 5, 15);
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
     camera.position.set(2.6, 1.7, 4.2);
@@ -581,6 +586,24 @@ export default function Vehicle3DViewer({
       controls.update();
       const time = Date.now() * 0.001;
       accentLight1.intensity = 1.8 + Math.sin(time * 0.8) * 0.4;
+      
+      // Animasi part yang dimodifikasi (glow pulse)
+      const paintedUuids = new Set<string>();
+      componentsRef.current.forEach((comp, i) => {
+        const keys = PART_BY_CATEGORY[comp.category];
+        if (!keys) return;
+        keys.forEach(key => {
+          (parts[key] || []).forEach(m => {
+            if (paintedUuids.has(m.uuid)) return;
+            paintedUuids.add(m.uuid);
+            if (m.material instanceof THREE.MeshStandardMaterial) {
+              const pulse = 0.3 + Math.sin(time * 3 + i) * 0.15;
+              m.material.emissiveIntensity = pulse;
+            }
+          });
+        });
+      });
+
       renderer.render(scene, camera);
     }
     animate();
