@@ -19,8 +19,9 @@
     "jsxImportSource": "react",
     "paths": {
       "@/*": [
-        "./*"
-      ]
+        "./app/*"
+      ],
+      "*": ["./*"]
     },
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

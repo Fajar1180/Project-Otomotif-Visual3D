@@ -19,9 +19,6 @@ from config import (
     JWT_EXPIRE_MINUTES,
     DATABASE_URL,
     REDIS_URL,
-    SHOPEE_APP_ID,
-    SHOPEE_APP_KEY,
-    SHOPEE_APP_SECRET,
 )
 
 try:  # bcrypt is installed in the venv; pbkdf2 is the stdlib fallback

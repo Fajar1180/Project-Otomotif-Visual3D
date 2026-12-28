@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.celery_app import celery_app
 from app.services.task_store import task_store
+from app.services.purchase_links import build_search_url
 from config import settings
 
 router = APIRouter(prefix="/api/v1/3d", tags=["3d"])
@@ -139,7 +140,7 @@ def task_status(task_id: str) -> dict:
 @router.post("/modify")
 def modify(payload: ModifyRequest) -> dict:
     """Apply (stub) component modifications to a base mesh."""
-    # Sanitize part_id: only alphanumeric characters, max 8 chars for affiliate link
+    # Sanitize part_id: only alphanumeric characters, max 8 chars for the search keyword
     safe_part_ids = []
     for m in payload.modifications:
         # Keep only alphanumeric characters
@@ -149,10 +150,10 @@ def modify(payload: ModifyRequest) -> dict:
     return {
         "modified_mesh_url": f"https://cdn.otomotif-ai.com/meshes/{payload.base_mesh_id}-mod.glb",
         "modification_id": str(uuid4()),
-        "affiliate_links": [
+        "purchase_links": [
             {
                 "part_id": m.part_id,
-                "shopee_affiliate_link": f"https://shp.ee/{safe_part_id}",
+                "search_url": build_search_url(safe_part_id or m.part_id),
             }
             for m, safe_part_id in zip(payload.modifications, safe_part_ids)
         ],

@@ -52,7 +52,7 @@ export default function Footer() {
               About
             </h4>
             <p className="text-sm text-[var(--muted-foreground)] max-w-sm leading-relaxed">
-              Otomotif AI membantu kamu merawat mobil dengan diagnosis AI dan
+              Otomotif AI membantu kamu merawat motor dengan diagnosis AI dan
               visualisasi 3D untuk memilih upgrade yang tepat.
             </p>
           </div>

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { useAuthStore } from "@/app/store/auth"
-import Link from "next/link"
+import { useState } from "react";
+import { useAuthStore } from "@/store/auth";
+import Link from "next/link";
 
 const MAX_NAME_LENGTH = 50
 const MAX_EMAIL_LENGTH = 100
@@ -62,8 +62,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
-      <div className="w-full max-w-md space-y-6">
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8">
+      <div className="responsive-container">
+        <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <h2 className="text-2xl font-bold">Daftar</h2>
           <p className="text-[var(--muted-foreground)]">Buat akun baru</p>
@@ -131,5 +132,6 @@ export default function RegisterPage() {
         </p>
       </div>
     </div>
+  </main>
   )
 }

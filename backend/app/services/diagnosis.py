@@ -27,6 +27,7 @@ from app.services.rag import RAGService
 from app.services.llm import LLMService
 from app.services.cache import dx_cache
 from app.services.knowledge import diagnosis_from_symptom
+from app.services.purchase_links import build_search_url
 
 
 def _cache_key(request: DiagnosisAnalyzeRequest) -> str:
@@ -72,9 +73,23 @@ class DiagnosisService:
             symptom_text=request.symptom_text,
             vehicle_context=vehicle_context,
             rag_context=rag_context,
+            conversation_history=request.conversation_history or [],
+            interactive=True,
         )
 
         # Step 5: coerce/validate fields
+        if not llm_result.get("is_final"):
+            # Interactive: return follow-up question instead of final diagnosis
+            return DiagnosisAnalyzeResponse(
+                diagnosis_id=None,
+                is_final=False,
+                follow_up_question=llm_result["follow_up_question"],
+                confidence_score=llm_result.get("confidence", 0.5),
+                technical_explanation="",
+                repair_steps=[],
+                alternatives=[],
+            )
+
         conclusion = llm_result.get("conclusion") or llm_result.get("diagnosis") or ""
         technical_explanation = llm_result.get("technical_explanation") or conclusion
         severity_level = self._coerce_severity(
@@ -191,7 +206,10 @@ class DiagnosisService:
                     part_name=part.get("part_name", "Unknown Part"),
                     brand=part.get("brand", "Generic"),
                     price_estimate=part.get("price_range", "0"),
-                    shopee_affiliate_link=part.get("shopee_url", ""),
+                    search_keyword=part.get("search_keyword") or part.get("part_name", "Unknown Part"),
+                    search_url=build_search_url(
+                        part.get("search_keyword") or part.get("part_name", "Unknown Part")
+                    ),
                     is_primary=bool(part.get("is_primary")),
                 )
             )
@@ -208,7 +226,7 @@ class DiagnosisService:
                     distance_km=float(w.get("distance_km") or 0),
                     rating=float(w.get("rating") or 0),
                     phone=w.get("phone", "-"),
-                    maps_url=w.get("maps_url", ""),
+                    opnavi_map_url=w.get("opnavi_map_url") or "",
                 )
             )
         return recommendations

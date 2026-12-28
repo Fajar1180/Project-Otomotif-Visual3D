@@ -3,7 +3,7 @@
 Covers two user flows end-to-end across module boundaries:
 
 1. Register/Login → AI Diagnosis → Workshop Finder
-2. Upload 3D → Celery Task Status → Shopee Affiliate Link + Click Tracking
+2. Upload 3D → Celery Task Status → Purchase Link (keyword search) + Click Tracking
 
 Uses TestClient-style AsyncClient against the real FastAPI app with
 celery in eager mode (conftest already forces task_always_eager=True).
@@ -76,8 +76,8 @@ async def test_e2e_auth_diagnosis_workshop(test_db_async):
 
 
 @pytest.mark.asyncio
-async def test_e2e_threed_shopee_click(test_db_async):
-    """Flow: upload 3D (4 photos) → task status → Shopee search + click tracking."""
+async def test_e2e_threed_purchase_links_click(test_db_async):
+    """Flow: upload 3D (4 photos) → task status → purchase links + click tracking."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # 1. Upload 3D with exactly 4 images
         gen = await client.post(
@@ -96,28 +96,20 @@ async def test_e2e_threed_shopee_click(test_db_async):
         assert status_body["task_id"] == task_id
         assert status_body["status"].lower() in ("processing", "completed", "failed")
 
-        # 3. Shopee affiliate search (requires auth via get_current_user)
-        # Get a token first
-        reg = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "shopee@example.com", "password": "rahasia123", "full_name": "Shopee User"},
+        # 3. Purchase links via keyword search (Issue #42)
+        links = await client.post(
+            "/api/v1/parts/purchase-links",
+            json={"keywords": ["brake pad"], "platform": "google"},
         )
-        assert reg.status_code == 201, reg.text
-        token = reg.json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
+        assert links.status_code == 200, links.text
+        links_body = links.json()
+        assert links_body and links_body[0]["keyword"] == "brake pad"
+        assert "google.com/search" in links_body[0]["search_url"]
 
-        search = await client.post(
-            "/shopee/search",
-            params={"query": "brake pad", "limit": 5, "token": token},
+        # 4. Click tracking
+        click = await client.post(
+            "/api/v1/parts/purchase-links/click",
+            json={"keyword": "brake pad", "platform": "google"},
         )
-        assert search.status_code == 200, search.text
-        search_body = search.json()
-        assert "items" in search_body
-        assert "click_tracking_id" in search_body
-        for item in search_body["items"]:
-            assert any(k in item for k in ("shopee_affiliate_link", "shopee_url")), f"Missing affiliate link in item: {item}"
-
-        # 4. Click tracking via service (direct function call)
-        from app.services.shopee import track_click
-        click_id = track_click(f"item:{task_id}")
-        assert click_id, "click tracking should return a non-empty id"
+        assert click.status_code == 201, click.text
+        assert click.json().get("id"), "click tracking should return a non-empty id"

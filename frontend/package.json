@@ -1,36 +1,37 @@
 {
   "name": "frontend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Otomotif AI - 3D Vehicle Configurator Frontend",
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "type-check": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["otomotif", "3d", "configurator", "automotive", "nextjs"],
+  "author": "Otomotif AI Team",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.0.2"
+    "three": "^0.186.1",
+    "zustand": "^5.0.16",
+    "@react-three/fiber": "^9.8.2",
+    "@react-three/drei": "^10.7.9"
   },
   "devDependencies": {
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.186.0",
     "autoprefixer": "^10.6.1",
     "postcss": "^8.5.31",
     "tailwindcss": "^4.3.3",
-    "three": "^0.186.1",
-    "zustand": "^5.0.16"
+    "@tailwindcss/postcss": "^4.3.3",
+    "typescript": "^7.0.2"
   }
 }
