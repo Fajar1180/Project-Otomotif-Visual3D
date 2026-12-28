@@ -101,7 +101,6 @@ def _ip_hash(request: Request) -> str:
 @router.get("/purchase-links", response_model=list[PurchaseLinkOut])
 def get_purchase_links(
     request: Request,
-    body: Optional[PurchaseLinksRequest] = None,
     diagnosis_id: Optional[str] = Query(None, description="ID diagnosis"),
     part_ids: Optional[str] = Query(None, description="Daftar ID spare part (comma-separated)"),
     keywords: Optional[str] = Query(None, description="Daftar kata kunci (comma-separated)"),
@@ -118,13 +117,10 @@ def get_purchase_links(
     pid_list: Optional[list[str]] = None
     kw_list: Optional[list[str]] = None
 
-    if body is not None:
-        diagnosis_id = body.diagnosis_id or diagnosis_id
-        if body.part_ids is not None:
-            pid_list = list(body.part_ids)
-        if body.keywords is not None:
-            kw_list = list(body.keywords)
-        platform = body.platform or platform
+    if part_ids:
+        pid_list = [p.strip() for p in part_ids.split(",") if p.strip()]
+    if keywords:
+        kw_list = [k.strip() for k in keywords.split(",") if k.strip()]
 
     if not diagnosis_id and pid_list is None and kw_list is None:
         raise HTTPException(
@@ -137,11 +133,6 @@ def get_purchase_links(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="platform tidak didukung",
         )
-
-    if pid_list is None and part_ids:
-        pid_list = [p.strip() for p in part_ids.split(",") if p.strip()]
-    if kw_list is None and keywords:
-        kw_list = [k.strip() for k in keywords.split(",") if k.strip()]
 
     links = purchase_links_for_parts(
         db,
